@@ -52,23 +52,57 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"/>
     
     {% if pageKey == 'index' %}
-    <script type="application/ld+json">
+        <script type="application/ld+json">
     {
       "@context": "https://schema.org",
+      "@id": "https://maloonservices.com/#localbusiness",
       "@type": "LocalBusiness",
       "name": "{{ localeData.brand.name }}",
+      "url": "https://maloonservices.com",
       "image": "https://maloonservices.com{{ localeData.brand.logo }}",
-      "email": "{{ localeData.contact.email }}",
+      "logo": "https://maloonservices.com{{ localeData.brand.logo }}",
+      "description": "Professional commercial and residential cleaning services in Columbus, OH and Central Ohio, including deep cleaning, office cleaning, janitorial services and post-construction cleanup.",
       "telephone": "+1-614-307-6445",
-      "areaServed": {
-        "@type": "City",
-        "name": "Columbus",
-        "address": {
-          "@type": "PostalAddress",
-          "addressRegion": "OH",
-          "addressCountry": "US"
-        }
+      "email": "{{ localeData.contact.email }}",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Columbus",
+        "addressRegion": "OH",
+        "addressCountry": "US"
       },
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": 39.9612,
+        "longitude": -82.9988
+      },
+      "hasMap": "https://www.google.com/maps/search/?api=1&query=Maloon+Cleaning+Service+Columbus+OH",
+      "areaServed": [
+        {"@type": "City", "name": "Columbus"},
+        {"@type": "City", "name": "Dublin"},
+        {"@type": "City", "name": "Worthington"},
+        {"@type": "City", "name": "Hilliard"},
+        {"@type": "City", "name": "Westerville"},
+        {"@type": "City", "name": "Gahanna"},
+        {"@type": "City", "name": "Reynoldsburg"},
+        {"@type": "City", "name": "New Albany"},
+        {"@type": "City", "name": "Upper Arlington"},
+        {"@type": "City", "name": "Bexley"},
+        {"@type": "City", "name": "Grandview Heights"},
+        {"@type": "City", "name": "Powell"},
+        {"@type": "City", "name": "Lewis Center"},
+        {"@type": "City", "name": "Pickerington"},
+        {"@type": "City", "name": "Canal Winchester"},
+        {"@type": "City", "name": "Grove City"}
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-614-307-6445",
+        "contactType": "customer service",
+        "email": "{{ localeData.contact.email }}",
+        "areaServed": "US",
+        "availableLanguage": ["English", "Spanish"]
+      },
+      "openingHours": "Mo-Sa 08:00-18:00",
       "openingHoursSpecification": [
         {
           "@type": "OpeningHoursSpecification",
@@ -83,14 +117,13 @@
           "closes": "18:00"
         }
       ],
-      "url": "https://maloonservices.com",
-      "sameAs": [
-        "https://www.facebook.com/",
-        "https://twitter.com/",
-        "https://www.instagram.com/",
-        "https://www.linkedin.com/"
-      ],
-      "description": "Professional cleaning services for both commercial and residential clients in Columbus, OH and Central Ohio. Eco-friendly, reliable, and detail-focused."
+      "makesOffer": [
+        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Deep Cleaning Services", "description": "Detailed top-to-bottom deep cleaning for homes, offices and commercial spaces in Columbus, OH."}},
+        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Commercial Cleaning", "description": "Janitorial and commercial cleaning services for offices, retail, healthcare and hospitality."}},
+        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Office Cleaning", "description": "Professional office and corporate cleaning services in Columbus and Central Ohio."}},
+        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Post-Construction Cleanup", "description": "Debris removal, dust cleaning and final detailing after construction or renovation."}},
+        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Janitorial Services", "description": "Recurring janitorial and day porter services for businesses in Columbus, OH."}}
+      ]
     }
     </script>
     {% endif %}
