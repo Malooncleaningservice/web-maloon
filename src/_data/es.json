@@ -325,9 +325,27 @@
     },
     {
       "stars": "★★★★★",
-      "quote": "Calificados 10/10 en nuestra inspección de calidad: “la limpieza ha sido excelente.”",
-      "author": "Inspección de calidad del cliente",
-      "role": "Westerville, OH"
+      "quote": "El equipo está haciendo un gran trabajo.",
+      "author": "Rise Brands Corporate Home Office",
+      "role": "Inspección de calidad · 10/10 · Columbus, OH"
+    },
+    {
+      "stars": "★★★★★",
+      "quote": "Tres personas se me acercaron para explicarme lo bien que se veían los pisos: ¡nos dieron un 10!",
+      "author": "R.T. Moore",
+      "role": "Inspección de calidad · 10/10 · Plain City, OH"
+    },
+    {
+      "stars": "★★★★★",
+      "quote": "¡La limpieza ha estado increíble! ¡Las alfombras se ven geniales!",
+      "author": "Rise Brands",
+      "role": "Inspección de calidad · 10/10 · Westerville, OH"
+    },
+    {
+      "stars": "★★★★★",
+      "quote": "El cliente está contento con la limpieza, sin quejas.",
+      "author": "Kemba Financial Credit Union",
+      "role": "Inspección de calidad · 10/10 · Grove City, OH"
     }
   ],
   "articles": [
