@@ -39,6 +39,26 @@ permalink: /es/about.html
     </div>
 </section>
 
+
+{# Testimonials #}
+<section id="testimonials-section" class="section-white section-spacing reveal">
+    <div class="container">
+        <div class="section-header reveal">
+            <h2>Lo Que Dicen Nuestros Clientes</h2>
+        </div>
+        <div class="features-grid-3">
+            {% for t in localeData.testimonials %}
+            <div class="feature-card reveal">
+                <div style="color: var(--sparkle-warm); letter-spacing: 2px;">{{ t.stars }}</div>
+                <p>“{{ t.quote }}”</p>
+                <strong>{{ t.author }}</strong>
+                <span>{{ t.role }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
 {# Why Choose Us placeholder #}
 <div id="about-why-choose-placeholder"></div>
 
