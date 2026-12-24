@@ -373,8 +373,20 @@
     },
     {
       "stars": "★★★★★",
-      "quote": "Cleaning looks good.",
+      "quote": "Cleaning has been great — no issues. Keep up the good work!",
       "author": "Rise Brands Downtown Columbus",
+      "role": "Quality inspection · 10/10 · Columbus, OH"
+    },
+    {
+      "stars": "★★★★★",
+      "quote": "Very clean — the glass, floors and bar area all look great.",
+      "author": "Rise Brands Dublin",
+      "role": "Quality inspection · 9/10 · Dublin, OH"
+    },
+    {
+      "stars": "★★★★★",
+      "quote": "No complaints during the walkthrough.",
+      "author": "Ohio Equities",
       "role": "Quality inspection · 9/10 · Columbus, OH"
     }
   ],
