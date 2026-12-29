@@ -155,8 +155,10 @@ Set in Railway dashboard (already configured):
 
 | Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | Aiven MySQL connection string |
-| `AIVEN_CA_BASE64` | Base64-encoded CA certificate for SSL |
+| `DATABASE_URL` | MySQL connection string. For Railway MySQL, reference the database service's private `MYSQL_URL` |
+| `AIVEN_CA_BASE64` | CA certificate for the retired Aiven database. Ignored on Railway's private network |
+
+The schema push (`prisma db push`) runs as the pre-deploy command, not in the build, because Railway's private network is unavailable during builds.
 
 To update these:
 
@@ -172,6 +174,8 @@ Or via Railway dashboard → project → Variables.
 ## Database Access
 
 ### Connection Details
+
+> The Aiven database below was deleted in 2026. These details are kept only for data recovery.
 
 | Field | Value |
 |---|---|

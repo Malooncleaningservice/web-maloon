@@ -10,7 +10,17 @@ const globalForPrisma = globalThis as unknown as {
 
 const dbUrl = new URL(process.env.DATABASE_URL!);
 
+// Railway's private network is already encrypted and its MySQL uses a
+// self-signed certificate, so the connection itself is plain. MySQL 8+ then
+// needs the client to fetch the server's public key to log in, which is only
+// safe on a trusted network, so it is not enabled for any other host.
+const isTrustedNetwork =
+	dbUrl.hostname.endsWith('.railway.internal') ||
+	dbUrl.hostname === 'localhost' ||
+	dbUrl.hostname === '127.0.0.1';
+
 function getSslConfig() {
+	if (isTrustedNetwork) return undefined;
 	// Railway / production: base64 CA cert in env var
 	if (process.env.AIVEN_CA_BASE64) {
 		return { ca: Buffer.from(process.env.AIVEN_CA_BASE64, 'base64').toString('utf-8') };
@@ -28,11 +38,12 @@ const sslConfig = getSslConfig();
 
 const adapter = new PrismaMariaDb({
 	host: dbUrl.hostname,
-	port: Number(dbUrl.port),
-	user: dbUrl.username,
-	password: dbUrl.password,
+	port: Number(dbUrl.port || 3306),
+	user: decodeURIComponent(dbUrl.username),
+	password: decodeURIComponent(dbUrl.password),
 	database: dbUrl.pathname.replace('/', ''),
 	...(sslConfig ? { ssl: sslConfig } : {}),
+	allowPublicKeyRetrieval: isTrustedNetwork,
 	connectTimeout: 10000,
 });
 
