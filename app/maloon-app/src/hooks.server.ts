@@ -1,4 +1,5 @@
 import { validateSession } from '$lib/auth';
+import { isIntegrationPath } from '$lib/integration-auth';
 import { redirect, type Handle, type HandleServerError } from '@sveltejs/kit';
 
 // ---------------------------------------------------------------------------
@@ -64,6 +65,11 @@ function isAdminRoute(pathname: string): boolean {
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const { cookies, url } = event;
+
+	// Agent routes check their own service token and ignore staff sessions.
+	if (isIntegrationPath(url.pathname)) {
+		return resolve(event);
+	}
 
 	// Read session
 	const token = cookies.get('session');
