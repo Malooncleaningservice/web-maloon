@@ -25,7 +25,8 @@ export const GET: RequestHandler = apiHandler(async ({ locals }) => {
 						}
 					},
 					startWithTasks: { orderBy: { sortOrder: 'asc' } },
-					assignments: { include: { worker: true } }
+					// Workers see these: never return full Worker records (they hold W-9 data).
+					assignments: { include: { worker: { select: { id: true, firstName: true, lastName: true } } } }
 				}
 			}
 		},
