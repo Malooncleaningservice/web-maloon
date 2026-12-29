@@ -1,6 +1,10 @@
 [build]
   root = "app/maloon-app"
+  buildCommand = "npm ci && npm run build && npm prune --omit=dev"
 
 [deploy]
+  # Railway's private network is not reachable during the build, so the schema
+  # push runs just before the new version starts. If it fails, the deploy stops
+  # and the running version stays up.
+  preDeployCommand = ["npx prisma db push"]
   startCommand = "node build"
-  buildCommand = "npm ci && npx prisma generate && npx prisma db push && npm run build && npm prune --omit=dev"
