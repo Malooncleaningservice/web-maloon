@@ -35,7 +35,7 @@ Indigo is the staff portal of Maloon Cleaning Service. The office uses it to wri
 
 There are two kinds of login.
 
-- **Admin:** Dashboard, **Quotes**, **Jobs**, **Dispatch**, **Clients**, **Personnel** and the catalog.
+- **Admin:** Dashboard, **Quotes**, **Jobs**, **Dispatch**, **Clients**, **Personnel**, **Ada** and the catalog.
 - **Worker:** **Home**, **Jobs** and **Profile**, with only the jobs they are assigned to.
 
 The **Role** on a worker's record (Worker, Supervisor or Admin) is only a label. Every login created in Personnel is a worker login, even when the role says Admin or Supervisor. Admin logins cannot be created inside Indigo.
@@ -222,6 +222,12 @@ If a worker was added without a login, add them again with the box ticked, move 
 - **W-9 Tax Information** is where an admin uploads a W-9 (PDF, JPG or PNG), views it and marks it as reviewed. Indigo does not read the form, so the name, TIN and address stay blank until the worker submits them from their Profile and an admin approves them. A file on record cannot be replaced from this page.
 - **Delete Worker** permanently removes the worker, their login and their assignments. Photos they took stay on the jobs.
 
+### Ada
+
+The **Ada** menu item opens **Ada's changes**: everything Ada changed in Indigo or tried to, newest first, with the reason and what changed. Each entry is marked Done, Refused or Failed. Changes cannot be undone from this page. Use **Open** and correct the job, quote or service by hand.
+
+It stays empty until Ada's changes are switched on. See [What Ada can do in Indigo](#what-ada-can-do-in-indigo).
+
 ### Notifications
 
 The bell shows one kind of message: a worker asked to change their name or tax details. New jobs, finished jobs and quotes do not create notifications.
@@ -323,7 +329,7 @@ Planned, each one only after a person approves it on a card:
 - Create a draft quote, with catalog prices or her own.
 - Add a service to the catalog, change its name, description or prices, or retire it.
 
-Planned without approval: preview a change, and list the changes she made recently. Each change will be recorded in Indigo for admins to review.
+Planned without approval: preview a change, and list the changes she made recently. Each change will be recorded on the **Ada's changes** page.
 
 ### Not planned
 
