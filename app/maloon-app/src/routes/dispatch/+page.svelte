@@ -137,6 +137,14 @@
 		const workerId = assignWorker[jobId];
 		if (!workerId) return;
 
+		// The box holds only a time, so it goes on the job's own day.
+		let scheduledDate: string | null = null;
+		if (assignTime[jobId]) {
+			const jobDate = jobs.find(j => j.id === jobId)?.scheduledDate;
+			const day = jobDate ? toDay(new Date(jobDate)) : selectedDate;
+			scheduledDate = new Date(`${day}T${assignTime[jobId]}`).toISOString();
+		}
+
 		assigning[jobId] = true;
 		const worker = allActiveWorkers.find(w => w.id === workerId);
 
@@ -144,7 +152,7 @@
 			id: 'opt-' + Date.now(),
 			workerId,
 			worker: { id: workerId, firstName: worker?.firstName ?? '', lastName: worker?.lastName ?? '' },
-			scheduledDate: assignTime[jobId] || null,
+			scheduledDate,
 		};
 
 		const prevJobs = [...jobs];
@@ -152,7 +160,7 @@
 
 		try {
 			const body: any = { workerId };
-			if (assignTime[jobId]) body.scheduledDate = new Date(assignTime[jobId]).toISOString();
+			if (scheduledDate) body.scheduledDate = scheduledDate;
 
 			const res = await fetch(`/api/jobs/${jobId}/assign`, {
 				method: 'POST',
@@ -171,6 +179,7 @@
 			await loadDispatch();
 		} catch (e) {
 			console.error(e);
+			toast.error('Failed to assign worker.');
 			jobs = prevJobs;
 		} finally {
 			assigning[jobId] = false;
