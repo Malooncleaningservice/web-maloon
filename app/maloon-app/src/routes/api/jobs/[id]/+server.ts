@@ -1,4 +1,5 @@
 import { prisma } from '$lib/prisma';
+import { parseDateTime } from '$lib/server/business-time';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
@@ -60,7 +61,7 @@ export const PATCH: RequestHandler = apiHandler(async ({ params, request }) => {
 		updateData.recurrenceEndDate = data.recurrenceEndDate ? new Date(data.recurrenceEndDate) : null;
 	}
 	if (data.scheduledDate !== undefined) {
-		updateData.scheduledDate = data.scheduledDate ? new Date(data.scheduledDate) : null;
+		updateData.scheduledDate = data.scheduledDate ? parseDateTime(data.scheduledDate) : null;
 	}
 
 	if (data.status !== undefined) {

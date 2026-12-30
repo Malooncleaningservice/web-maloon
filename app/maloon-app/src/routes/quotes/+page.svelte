@@ -260,8 +260,8 @@
 	function changeQty(itemId: string, delta: number) {
 		selectedItems = selectedItems.map(i => {
 			if (i.id === itemId) {
-				let newQty = Math.max(1, i.quantity + delta);
-				return { ...i, quantity: newQty, price: (i.price / i.quantity) * newQty };
+				// `price` stays the price of one; totals multiply by quantity.
+				return { ...i, quantity: Math.max(1, i.quantity + delta) };
 			}
 			return i;
 		});
@@ -501,8 +501,9 @@
 		<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; position: relative;">
 			{#each lineItemCatalog as item}
 				{@const selected = selectedItems.find(i => i.id === item.id)}
+				<!-- preventDefault: the label would also click its hidden checkbox, toggling the item twice. -->
 				<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-				<label class="checkbox-tile" class:checked={!!selected} onclick={() => toggleItem(item)} onkeydown={(e) => e.key === 'Enter' && toggleItem(item)}>
+				<label class="checkbox-tile" class:checked={!!selected} onclick={(e) => { e.preventDefault(); toggleItem(item); }} onkeydown={(e) => e.key === 'Enter' && toggleItem(item)}>
 					<input type="checkbox" checked={!!selected} tabindex="-1" />
 					{item.name}
 					<span class="text-secondary" style="font-weight: 400;">— ${item.basePrice}</span>
@@ -535,7 +536,7 @@
 							<span style="min-width: 20px; text-align: center;">{item.quantity}</span>
 							<button class="btn btn-outline btn-sm" onclick={() => changeQty(item.id, 1)}>+</button>
 						</div>
-						<span style="min-width: 60px; text-align: right; font-weight: 600;">${item.price.toFixed(2)}</span>
+						<span style="min-width: 60px; text-align: right; font-weight: 600;">${(item.price * item.quantity).toFixed(2)}</span>
 						<button class="btn btn-sm btn-danger" style="padding: 2px 8px;"
 							onclick={() => selectedItems = selectedItems.filter(i => i.id !== item.id)}>×</button>
 					</div>

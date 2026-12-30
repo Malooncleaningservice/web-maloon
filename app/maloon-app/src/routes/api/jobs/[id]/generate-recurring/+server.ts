@@ -1,4 +1,5 @@
 import { prisma } from '$lib/prisma';
+import { localDay, shiftLocal } from '$lib/server/business-time';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
@@ -8,12 +9,6 @@ const INTERVAL_DAYS: Record<string, number> = {
 	biweekly: 14,
 	fourWeekly: 28,
 };
-
-function addMonths(date: Date, months: number): Date {
-	const d = new Date(date);
-	d.setMonth(d.getMonth() + months);
-	return d;
-}
 
 export const POST: RequestHandler = apiHandler(async ({ params }) => {
 	const template = await prisma.job.findUnique({
@@ -40,7 +35,7 @@ export const POST: RequestHandler = apiHandler(async ({ params }) => {
 
 	const existingDates = new Set(
 		template.childJobs
-			.map(c => c.scheduledDate ? new Date(c.scheduledDate).toISOString().slice(0, 10) : '')
+			.map(c => c.scheduledDate ? localDay(new Date(c.scheduledDate)) : '')
 			.filter(Boolean)
 	);
 
@@ -50,16 +45,16 @@ export const POST: RequestHandler = apiHandler(async ({ params }) => {
 
 	while (cursor <= endDate) {
 		if (intervalDays) {
-			cursor = new Date(cursor.getTime() + intervalDays * 24 * 60 * 60 * 1000);
+			cursor = shiftLocal(cursor, { days: intervalDays });
 		} else if (template.recurrencePattern === 'monthly') {
-			cursor = addMonths(cursor, 1);
+			cursor = shiftLocal(cursor, { months: 1 });
 		} else {
 			break;
 		}
 
 		if (cursor > endDate) break;
 
-		const dateKey = cursor.toISOString().slice(0, 10);
+		const dateKey = localDay(cursor);
 		if (existingDates.has(dateKey)) continue;
 
 		await prisma.job.create({

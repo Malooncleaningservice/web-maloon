@@ -8,8 +8,13 @@
 	type Summary = { totalJobs: number; pendingCount: number; inProgressCount: number; completedCount: number; assignedCount: number; unassignedCount: number; estimatedRevenue: number };
 	type Day = { date: string; label: string; jobs: Job[] };
 
+	// Local calendar day. toISOString() would give tomorrow's date in the evening.
+	function toDay(d: Date) {
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	}
+
 	let view = $state<'day' | 'week'>('day');
-	let selectedDate = $state(new Date().toISOString().slice(0, 10));
+	let selectedDate = $state(toDay(new Date()));
 	let weekStart = $state(getMonday(new Date()));
 	let jobs = $state<Job[]>([]);
 	let workers = $state<Worker[]>([]);
@@ -33,7 +38,7 @@
 	function getMonday(d: Date) {
 		const m = new Date(d);
 		m.setDate(m.getDate() - m.getDay() + 1);
-		return m.toISOString().slice(0, 10);
+		return toDay(m);
 	}
 
 	onMount(async () => {
@@ -80,14 +85,14 @@
 	function changeDate(daysOffset: number) {
 		const d = new Date(selectedDate + 'T00:00:00');
 		d.setDate(d.getDate() + daysOffset);
-		selectedDate = d.toISOString().slice(0, 10);
+		selectedDate = toDay(d);
 		loadDispatch();
 	}
 
 	function changeWeek(weeksOffset: number) {
 		const d = new Date(weekStart + 'T00:00:00');
 		d.setDate(d.getDate() + weeksOffset * 7);
-		weekStart = d.toISOString().slice(0, 10);
+		weekStart = toDay(d);
 		loadDispatch();
 	}
 
@@ -262,7 +267,7 @@
 			<input type="date" bind:value={weekStart} onchange={loadDispatch} style="max-width: 160px;" />
 			<button class="btn btn-outline btn-sm" onclick={() => changeWeek(1)}>Next Week →</button>
 		{/if}
-		<button class="btn btn-outline btn-sm" onclick={() => { selectedDate = new Date().toISOString().slice(0, 10); weekStart = getMonday(new Date()); loadDispatch(); }}>Today</button>
+		<button class="btn btn-outline btn-sm" onclick={() => { selectedDate = toDay(new Date()); weekStart = getMonday(new Date()); loadDispatch(); }}>Today</button>
 
 		<select bind:value={statusFilter} onchange={onFilterChange} style="max-width: 140px;">
 			<option value="all">All Status</option>

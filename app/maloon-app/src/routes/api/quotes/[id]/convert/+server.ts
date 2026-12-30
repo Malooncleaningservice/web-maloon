@@ -100,7 +100,7 @@ function groupLineItems(
 			sortOrder: sectionOrder++,
 			tasks: {
 				create: items.map((item, i) => ({
-					description: item.size ? `${item.name} — ${item.quantity}× @ $${item.price.toFixed(2)}/ea` : `Clean ${item.name} — $${item.price.toFixed(2)}`,
+					description: item.size || item.quantity > 1 ? `${item.name} — ${item.quantity}× @ $${item.price.toFixed(2)}/ea` : `Clean ${item.name} — $${item.price.toFixed(2)}`,
 					sortOrder: i,
 					requiredPhoto: false,
 				}))
