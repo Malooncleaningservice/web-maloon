@@ -1,5 +1,6 @@
 import { prisma } from '$lib/prisma';
-import { addDays, dayOfWeek, localDay, localMinutes, parseDateTime, startOfDay } from '$lib/server/business-time';
+import { parseDateTime } from '$lib/server/business-time';
+import { findAssignmentProblem, lockJobAndWorker } from '$lib/server/assignments';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
@@ -14,80 +15,30 @@ export const GET: RequestHandler = apiHandler(async ({ params }) => {
 
 export const POST: RequestHandler = apiHandler(async ({ params, request }) => {
 	const { workerId, scheduledDate } = await request.json();
+	const jobId = params.id!;
 
-	const job = await prisma.job.findUnique({ where: { id: params.id }, select: { scheduledDate: true } });
-	const assignmentDate = scheduledDate ? parseDateTime(scheduledDate) : job?.scheduledDate;
+	return prisma.$transaction(async (tx: any) => {
+		await lockJobAndWorker(tx, jobId, workerId);
 
-	if (assignmentDate) {
-		const day = localDay(assignmentDate);
+		const job = await tx.job.findUnique({ where: { id: jobId }, select: { scheduledDate: true } });
+		if (!job) return json({ error: 'Job not found' }, { status: 404 });
 
-		const conflicts = await prisma.jobAssignment.findMany({
-			where: {
-				workerId,
-				jobId: { not: params.id },
-				job: {
-					scheduledDate: { gte: startOfDay(day), lt: startOfDay(addDays(day, 1)) },
-					status: { not: 'cancelled' }
-				}
-			},
-			include: { job: { select: { clientName: true, scheduledDate: true } } }
+		if (await tx.jobAssignment.findFirst({ where: { jobId, workerId }, select: { id: true } })) {
+			return json({ error: 'Worker is already assigned to this job' }, { status: 409 });
+		}
+
+		const when: Date | null = scheduledDate ? parseDateTime(scheduledDate) : job.scheduledDate;
+		const problem = when && await findAssignmentProblem(tx, { jobId, workerId, when });
+		if (problem) {
+			const { message, code: _code, ...details } = problem;
+			return json({ error: message, ...details }, { status: 409 });
+		}
+
+		const assignment = await tx.jobAssignment.create({
+			data: { jobId, workerId, scheduledDate: when ?? undefined },
 		});
-
-		const jobTime = new Date(assignmentDate);
-		const hasTime = localMinutes(jobTime) > 0;
-
-		for (const c of conflicts) {
-			const conflictTime = c.job.scheduledDate ? new Date(c.job.scheduledDate) : null;
-			const conflictHasTime = conflictTime && localMinutes(conflictTime) > 0;
-
-			if (hasTime && conflictHasTime) {
-				const twoHours = 2 * 60 * 60 * 1000;
-				const diff = Math.abs(jobTime.getTime() - conflictTime!.getTime());
-				if (diff < twoHours) {
-					return json({
-						error: 'Worker has another job within 2 hours of this time',
-						conflict: c.job
-					}, { status: 409 });
-				}
-			} else {
-				return json({
-					error: 'Worker already assigned to another job on this date',
-					conflict: c.job
-				}, { status: 409 });
-			}
-		}
-	}
-
-	if (assignmentDate) {
-		const ad = new Date(assignmentDate);
-		const availability = await prisma.workerAvailability.findMany({
-			where: { workerId, dayOfWeek: dayOfWeek(localDay(ad)) }
-		});
-		if (availability.length > 0) {
-			const minutes = localMinutes(ad);
-			// Midnight means the job has a date but no time yet, so any window that day fits.
-			const inWindow = minutes === 0 || availability.some(a => {
-				const [sh, sm] = a.startTime.split(':').map(Number);
-				const [eh, em] = a.endTime.split(':').map(Number);
-				return minutes >= (sh * 60 + sm) && minutes <= (eh * 60 + em);
-			});
-			if (!inWindow) {
-				return json({
-					error: 'Worker is not available at this time on this day',
-					availability
-				}, { status: 409 });
-			}
-		}
-	}
-
-	const assignment = await prisma.jobAssignment.create({
-		data: {
-			jobId: params.id,
-			workerId,
-			scheduledDate: assignmentDate ?? undefined,
-		}
+		return json(assignment, { status: 201 });
 	});
-	return json(assignment, { status: 201 });
 });
 
 export const DELETE: RequestHandler = apiHandler(async ({ params, request }) => {
