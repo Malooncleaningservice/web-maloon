@@ -1,5 +1,6 @@
 import { prisma } from '$lib/prisma';
 import { addDays, localDay, startOfDay } from '$lib/server/business-time';
+import { workerName } from '$lib/server/worker-fields';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
@@ -39,10 +40,10 @@ export const GET: RequestHandler = apiHandler(async () => {
 				scheduledDate: { not: null }
 			},
 			include: {
-				assignments: { include: { worker: true } },
+				assignments: { include: { worker: workerName } },
 				sections: {
 					include: {
-						_count: { select: { tasks: true } }
+						tasks: { select: { completed: true } }
 					}
 				}
 			},
@@ -76,7 +77,8 @@ export const GET: RequestHandler = apiHandler(async () => {
 			scheduledDate: { gte: today, lt: tomorrow }
 		},
 		include: {
-			assignments: { include: { worker: true } }
+			assignments: { include: { worker: workerName } },
+			sections: { select: { tasks: { select: { completed: true } } } }
 		},
 		orderBy: { scheduledDate: 'asc' }
 	});

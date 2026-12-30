@@ -8,7 +8,8 @@ export const GET: RequestHandler = apiHandler(async () => {
 		include: {
 			client: { select: { id: true, name: true } },
 			quoteLineItems: true,
-			quoteAddons: true
+			quoteAddons: true,
+			job: { select: { id: true } }
 		},
 		orderBy: { createdAt: 'desc' }
 	});

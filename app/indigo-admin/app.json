@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Indigo Admin",
+    "slug": "indigo-admin",
+    "scheme": "indigoadmin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#eef0fa",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.maloonservices.indigo.admin"
+    },
+    "android": {
+      "package": "com.maloonservices.indigo.admin"
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "imageWidth": 120,
+          "backgroundColor": "#1a237e"
+        }
+      ]
+    ]
+  }
+}
