@@ -59,6 +59,9 @@
 				{ id: '9', name: 'Carpet Cleaning', basePrice: 60, hasSizeMod: true, sizeSmall: 40, sizeMedium: 60, sizeLarge: 100 },
 			];
 		}
+		// After the catalog, which editQuote matches line items against.
+		const editId = new URLSearchParams(window.location.search).get('edit');
+		if (editId) await editQuote(editId);
 	});
 
 	async function loadClients() {

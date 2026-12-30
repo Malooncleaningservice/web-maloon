@@ -4,6 +4,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
 import { geocodeAddress } from '$lib/geo';
+import { lockJobAndWorker, moveAssignments } from '$lib/server/assignments';
+import { VALID_STATUS_TRANSITIONS } from '$lib/server/job-status';
 
 export const GET: RequestHandler = apiHandler(async ({ params }) => {
 	const job = await prisma.job.findUnique({
@@ -27,13 +29,6 @@ export const GET: RequestHandler = apiHandler(async ({ params }) => {
 	if (!job) return json({ error: 'Not found' }, { status: 404 });
 	return json(job);
 });
-
-const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
-	pending: ['in_progress', 'cancelled'],
-	in_progress: ['completed', 'cancelled'],
-	completed: [],
-	cancelled: ['pending'],
-};
 
 export const PATCH: RequestHandler = apiHandler(async ({ params, request }) => {
 	const data = await request.json();
@@ -97,11 +92,17 @@ export const PATCH: RequestHandler = apiHandler(async ({ params, request }) => {
 		updateData.completedAt = data.status === 'completed' ? new Date() : null;
 	}
 
-	const job = await prisma.job.update({
-		where: { id: params.id },
-		data: updateData
+	return prisma.$transaction(async (tx: any) => {
+		const jobId = params.id!;
+		await lockJobAndWorker(tx, jobId);
+		const before = await tx.job.findUnique({ where: { id: jobId }, select: { scheduledDate: true } });
+		if (!before) return json({ error: 'Job not found' }, { status: 404 });
+
+		const job = await tx.job.update({ where: { id: jobId }, data: updateData });
+		const moved = (job.scheduledDate?.getTime() ?? null) !== (before.scheduledDate?.getTime() ?? null);
+		const warnings = moved ? await moveAssignments(tx, jobId, before.scheduledDate, job.scheduledDate) : [];
+		return json({ ...job, warnings });
 	});
-	return json(job);
 });
 
 export const DELETE: RequestHandler = apiHandler(async ({ params }) => {

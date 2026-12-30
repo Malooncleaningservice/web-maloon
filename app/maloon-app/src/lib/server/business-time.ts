@@ -8,7 +8,21 @@
 // Days are "YYYY-MM-DD" strings.
 // ---------------------------------------------------------------------------
 
-const TIME_ZONE = process.env.AGENTSAM_BUSINESS_TIMEZONE?.trim() || 'America/New_York';
+function validZone(value: string | undefined): string | null {
+	const zone = value?.trim();
+	if (!zone) return null;
+	try {
+		new Intl.DateTimeFormat('en-US', { timeZone: zone });
+		return zone;
+	} catch {
+		return null;
+	}
+}
+
+/** The zone set in the environment, or null if it is missing or not a real zone. */
+export const configuredTimeZone = validZone(process.env.AGENTSAM_BUSINESS_TIMEZONE);
+
+const TIME_ZONE = configuredTimeZone ?? 'America/New_York';
 
 const formatter = new Intl.DateTimeFormat('en-US', {
 	timeZone: TIME_ZONE, hourCycle: 'h23',
@@ -31,6 +45,16 @@ function fromWallClock(wall: string): Date {
 		guess += target - Date.parse(`${wallClock(new Date(guess))}Z`);
 	}
 	return new Date(guess);
+}
+
+/** ISO 8601 local time with offset, such as 2026-01-05T09:00:00-05:00. */
+export function toLocalIso(date: Date): string {
+	const wall = wallClock(date);
+	const seconds = Math.floor(date.getTime() / 1000);
+	const minutes = Math.round((Date.parse(`${wall}Z`) / 1000 - seconds) / 60);
+	const abs = Math.abs(minutes);
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return `${wall}${minutes < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
 
 export function localDay(date: Date): string {
