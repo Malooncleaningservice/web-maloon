@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -22,7 +22,13 @@ export function useLoad<T>(load: () => Promise<T>) {
     }
   }, [load]);
 
-  useFocusEffect(useCallback(() => void reload(), [reload]));
+  // useFocusEffect never runs on screens reopened after signing out and back in, so focus is watched by hand.
+  const focused = useIsFocused();
+  const opened = useRef(false);
+  useEffect(() => {
+    if (focused || !opened.current) void reload();
+    opened.current = true;
+  }, [focused, reload]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => s === 'active' && reload());
     return () => sub.remove();
