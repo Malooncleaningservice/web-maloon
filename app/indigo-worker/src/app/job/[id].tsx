@@ -198,12 +198,17 @@ function PhotoView({ task, photo, onClose }: { task: Item; photo: Photo; onClose
   return (
     // Drawn over the screen rather than in a Modal, which can't change the color of the clock and battery.
     <View accessibilityViewIsModal style={StyleSheet.absoluteFill}>
-      <View style={{ flex: 1, backgroundColor: c.camera, paddingTop: top + 16, paddingBottom: bottom + 16, paddingHorizontal: 16, gap: 16 }}>
-        <Text accessibilityRole="header" style={s.photoTitle}>{task.description}</Text>
+      <View style={{ flex: 1, backgroundColor: c.camera, paddingTop: top + 4, paddingBottom: bottom + 16, paddingHorizontal: 16, gap: 16 }}>
+        {/* Close stays up here: at the bottom, a double tap would land on Finish job underneath. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <Text accessibilityRole="header" style={[s.photoTitle, { flex: 1 }]}>{task.description}</Text>
+          <Pressable accessibilityRole="button" onPress={onClose} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: '#ffffff' }}>Close</Text>
+          </Pressable>
+        </View>
         <Image source={{ uri: photo.url }} resizeMode="contain" accessibilityLabel={`Photo by ${photo.takenByName ?? 'the crew'}`} style={{ flex: 1 }} />
         {photo.takenByName ? <Text style={{ fontSize: 15, lineHeight: 20, color: c.onDark }}>Taken by {photo.takenByName}</Text> : null}
         {photo.comment ? <Text style={{ fontSize: 17, lineHeight: 24, color: '#ffffff' }}>{photo.comment}</Text> : null}
-        <Button kind="onDark" label="Close" onPress={onClose} />
       </View>
     </View>
   );
