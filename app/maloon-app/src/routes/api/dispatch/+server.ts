@@ -1,20 +1,8 @@
 import { prisma } from '$lib/prisma';
+import { addDays, dayOfWeek, isDay, localDay, startOfDay } from '$lib/server/business-time';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
-
-function dateRange(dateStr: string, days = 1) {
-	const start = new Date(dateStr + 'T00:00:00');
-	if (isNaN(start.getTime())) return null;
-	const end = new Date(start);
-	end.setDate(end.getDate() + days);
-	return { start, end };
-}
-
-function dayOfWeek(dateStr: string) {
-	const d = new Date(dateStr + 'T00:00:00');
-	return isNaN(d.getTime()) ? null : d.getDay();
-}
 
 export const GET: RequestHandler = apiHandler(async ({ url }) => {
 	const dateParam = url.searchParams.get('date');
@@ -22,9 +10,10 @@ export const GET: RequestHandler = apiHandler(async ({ url }) => {
 	const statusFilter = url.searchParams.get('status');
 
 	const isWeekView = !!weekStart;
-	const anchorDate = weekStart || dateParam || new Date().toISOString().slice(0, 10);
-	const range = isWeekView ? dateRange(anchorDate, 7) : dateRange(anchorDate, 1);
-	if (!range) return json({ error: 'Invalid date' }, { status: 400 });
+	const anchorDate = weekStart || dateParam || localDay(new Date());
+	if (!isDay(anchorDate)) return json({ error: 'Invalid date' }, { status: 400 });
+	const endDate = addDays(anchorDate, isWeekView ? 7 : 1);
+	const range = { start: startOfDay(anchorDate), end: startOfDay(endDate) };
 
 	const jobWhere: any = {
 		scheduledDate: { gte: range.start, lt: range.end },
@@ -100,22 +89,13 @@ export const GET: RequestHandler = apiHandler(async ({ url }) => {
 		const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 		days = [];
 		for (let i = 0; i < 7; i++) {
-			const d = new Date(range.start);
-			d.setDate(d.getDate() + i);
-			const dateStr = d.toISOString().slice(0, 10);
-			const dayStart = new Date(d);
-			dayStart.setHours(0, 0, 0, 0);
-			const dayEnd = new Date(d);
-			dayEnd.setHours(23, 59, 59, 999);
+			const dateStr = addDays(anchorDate, i);
+			const [, month, dayOfMonth] = dateStr.split('-').map(Number);
 
 			days.push({
 				date: dateStr,
-				label: `${dayLabels[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`,
-				jobs: jobs.filter(j => {
-					if (!j.scheduledDate) return false;
-					const t = new Date(j.scheduledDate).getTime();
-					return t >= dayStart.getTime() && t <= dayEnd.getTime();
-				}),
+				label: `${dayLabels[dayOfWeek(dateStr)]} ${month}/${dayOfMonth}`,
+				jobs: jobs.filter(j => j.scheduledDate && localDay(j.scheduledDate) === dateStr),
 			});
 		}
 	}
@@ -124,7 +104,7 @@ export const GET: RequestHandler = apiHandler(async ({ url }) => {
 		view: isWeekView ? 'week' : 'day',
 		date: anchorDate,
 		weekRange: isWeekView
-			? { start: range.start.toISOString().slice(0, 10), end: range.end.toISOString().slice(0, 10) }
+			? { start: anchorDate, end: endDate }
 			: undefined,
 		jobs,
 		workers,

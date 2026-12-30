@@ -1,4 +1,5 @@
 import { prisma } from '$lib/prisma';
+import { addDays, isDay, parseDateTime, startOfDay } from '$lib/server/business-time';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
@@ -13,11 +14,8 @@ export const GET: RequestHandler = apiHandler(async ({ url }) => {
 	const where: any = {};
 
 	if (dateParam) {
-		const date = new Date(dateParam);
-		date.setHours(0, 0, 0, 0);
-		const nextDay = new Date(date);
-		nextDay.setDate(nextDay.getDate() + 1);
-		where.scheduledDate = { gte: date, lt: nextDay };
+		if (!isDay(dateParam)) return json({ error: 'Invalid date' }, { status: 400 });
+		where.scheduledDate = { gte: startOfDay(dateParam), lt: startOfDay(addDays(dateParam, 1)) };
 	}
 
 	if (statusParam) {
@@ -91,7 +89,7 @@ export const POST: RequestHandler = apiHandler(async ({ request }) => {
 			latitude,
 			longitude,
 			total: data.total ?? 0,
-			scheduledDate: data.scheduledDate ? new Date(data.scheduledDate) : null,
+			scheduledDate: data.scheduledDate ? parseDateTime(data.scheduledDate) : null,
 			status: data.status ?? 'pending',
 			notes: data.notes,
 			isRecurring: data.isRecurring ?? false,

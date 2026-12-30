@@ -1,13 +1,13 @@
 import { prisma } from '$lib/prisma';
+import { addDays, localDay, startOfDay } from '$lib/server/business-time';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
 
 export const GET: RequestHandler = apiHandler(async () => {
-	const today = new Date();
-	today.setHours(0, 0, 0, 0);
-	const tomorrow = new Date(today);
-	tomorrow.setDate(tomorrow.getDate() + 1);
+	const day = localDay(new Date());
+	const today = startOfDay(day);
+	const tomorrow = startOfDay(addDays(day, 1));
 
 	const [
 		activeJobs,

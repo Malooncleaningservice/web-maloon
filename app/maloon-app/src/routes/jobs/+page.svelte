@@ -107,7 +107,7 @@
 					clientPhone: newJob.phone || undefined,
 					clientEmail: newJob.email || undefined,
 					address: newJob.address,
-					scheduledDate: newJob.scheduledDate || undefined,
+					scheduledDate: newJob.scheduledDate ? new Date(newJob.scheduledDate).toISOString() : undefined,
 					notes: newJob.notes || undefined,
 					total: newJob.total ? parseFloat(newJob.total) : undefined,
 					isRecurring: newJob.isRecurring,
