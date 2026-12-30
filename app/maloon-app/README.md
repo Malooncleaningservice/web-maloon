@@ -92,3 +92,32 @@ Every call, allowed or refused, writes one line to the Railway log with
 - `truncated` names any list that was cut at its size limit.
 - Left out on purpose: tax IDs, W-9 files, login data, phone numbers, emails,
   street addresses, workers' full last names, notes and photos.
+
+### Changes from Ada
+
+Seven more routes under `/api/integrations/agentsam/` let Ada create and update
+jobs, assign workers, draft quotes and edit the price list. They use a separate
+token, `AGENTSAM_INTEGRATION_WRITE_TOKEN`, and answer 503 until it is set. It
+must differ from the read token.
+
+- **Turn on:** make a token with `openssl rand -hex 32`. Set it on Indigo as
+  `AGENTSAM_INTEGRATION_WRITE_TOKEN` and on AgentSam as
+  `AGENTSAM_MALOON_WRITE_TOKEN`, deploy both, then switch on "Allow Indigo
+  changes" in AgentSam.
+- **Turn off:** delete the variable on Indigo and deploy.
+- **See what Ada did:** open **Ada** in the admin menu (`/admin/ada-changes`).
+  Every change, done or refused, is kept in the `AgentChange` table. Nothing in
+  the app edits or deletes those rows.
+- **Add an action:** describe its fields and what it does with `agentWrite` from
+  `src/lib/server/agent-writes.ts`, and list its path in
+  `src/lib/integration-auth.ts`. Never return addresses, notes, phone numbers or
+  emails: the answers reach Ada's AI provider.
+
+## Testing
+
+```sh
+npm run build
+TEST_DATABASE_URL=mysql://user:pass@127.0.0.1:3306/indigo_test npm test
+```
+
+The tests delete everything in that database, so its name must contain "test".

@@ -79,6 +79,7 @@
 					<a href="/dispatch" onclick={closeMobileNav}>Dispatch</a>
 					<a href="/clients" onclick={closeMobileNav}>Clients</a>
 					<a href="/personnel" onclick={closeMobileNav}>Personnel</a>
+					<a href="/admin/ada-changes" onclick={closeMobileNav}>Ada</a>
 				</nav>
 				<button
 					class="nav-toggle"

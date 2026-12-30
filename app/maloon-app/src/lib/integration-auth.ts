@@ -21,11 +21,30 @@ export type Integration = {
 export const AGENTSAM: Integration = {
 	name: 'agentsam',
 	tokenEnv: 'AGENTSAM_INTEGRATION_TOKEN',
-	paths: ['/api/integrations/agentsam/snapshot'],
+	paths: [
+		'/api/integrations/agentsam/snapshot',
+		'/api/integrations/agentsam/changes',
+	],
 	maxPerMinute: 30,
 };
 
-const INTEGRATIONS = [AGENTSAM];
+/** Separate token, so that the read token can never change anything. */
+export const AGENTSAM_WRITE: Integration = {
+	name: 'agentsam-write',
+	tokenEnv: 'AGENTSAM_INTEGRATION_WRITE_TOKEN',
+	paths: [
+		'/api/integrations/agentsam/write/status',
+		'/api/integrations/agentsam/jobs/create',
+		'/api/integrations/agentsam/jobs/update',
+		'/api/integrations/agentsam/jobs/assign',
+		'/api/integrations/agentsam/quotes/create-draft',
+		'/api/integrations/agentsam/services/create',
+		'/api/integrations/agentsam/services/update',
+	],
+	maxPerMinute: 20,
+};
+
+const INTEGRATIONS = [AGENTSAM, AGENTSAM_WRITE];
 const MIN_TOKEN_LENGTH = 32;
 
 /**
@@ -41,8 +60,10 @@ export type CallCheck = 'ok' | 'not_configured' | 'missing_token' | 'wrong_token
 const recentCalls = new Map<string, number[]>();
 
 export function checkIntegrationCall(integration: Integration, request: Request): CallCheck {
-	const expected = process.env[integration.tokenEnv]?.trim() ?? '';
+	const expected = tokenOf(integration);
 	if (expected.length < MIN_TOKEN_LENGTH) return 'not_configured';
+	// Two integrations sharing a token would give each the other's access.
+	if (INTEGRATIONS.some(i => i !== integration && tokenOf(i) === expected)) return 'not_configured';
 
 	const token = request.headers.get('authorization')?.match(/^Bearer +(\S+)$/i)?.[1];
 	if (!token) return 'missing_token';
@@ -55,6 +76,10 @@ export function checkIntegrationCall(integration: Integration, request: Request)
 	if (calls.length >= integration.maxPerMinute) return 'rate_limited';
 	calls.push(now);
 	return 'ok';
+}
+
+function tokenOf(integration: Integration): string {
+	return process.env[integration.tokenEnv]?.trim() ?? '';
 }
 
 function sha256(value: string): Buffer {

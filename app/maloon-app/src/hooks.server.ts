@@ -22,6 +22,7 @@ const WORKER_ROUTES = [
 // Admin-only routes
 // ---------------------------------------------------------------------------
 const ADMIN_ROUTES = [
+	'/admin',
 	'/personnel',
 	'/quotes',
 	'/jobs',
