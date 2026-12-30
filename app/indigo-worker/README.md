@@ -12,11 +12,14 @@ npm run ios                       # simulator
 npx expo run:ios --device         # a phone plugged in to the Mac
 ```
 
-The app uses the live Indigo server unless you name another one:
+The app uses the live Indigo server unless you name another one. To try it with made-up jobs, run the sample server in one terminal and the app in another:
 
 ```sh
-EXPO_PUBLIC_INDIGO_URL=http://localhost:3000 npm run ios
+npm run sample-server
+EXPO_PUBLIC_INDIGO_URL=http://localhost:4300 npm run ios
 ```
+
+Photos need the simulator to be at the sample job: `xcrun simctl location booted set 40,-75`.
 
 Before you commit, run `npm run typecheck` and `npm test`.
 
