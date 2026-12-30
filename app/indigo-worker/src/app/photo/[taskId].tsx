@@ -1,7 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -98,7 +97,6 @@ export default function PhotoScreen() {
   if (shot) {
     return (
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.camera }}>
-        <StatusBar style="light" />
         <View style={{ flex: 1, paddingTop: top + 16, paddingBottom: bottom + 16, paddingHorizontal: 16, gap: 16 }}>
           <Text accessibilityRole="header" style={s.title}>{title}</Text>
           <View style={s.frame}>
@@ -125,7 +123,6 @@ export default function PhotoScreen() {
   const live = place.step === 'ok' && permission?.granted;
   return (
     <View style={{ flex: 1, backgroundColor: c.camera, paddingTop: top, paddingBottom: bottom + 16 }}>
-      <StatusBar style="light" />
       <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingRight: 16 }}>
           <Text style={{ fontSize: 17, color: c.onDark }}>Cancel</Text>

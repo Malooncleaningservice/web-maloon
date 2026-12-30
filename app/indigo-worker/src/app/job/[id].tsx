@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
 import { Button, Loading, StaleNotice, t, useToast } from '@/components/ui';
@@ -99,6 +99,7 @@ export default function JobScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.ground }}>
+      <Stack.Screen options={{ statusBarStyle: viewing ? 'light' : 'dark', gestureEnabled: !viewing }} />
       <ScrollView
         contentContainerStyle={{ paddingTop: top + 4, paddingHorizontal: 16, paddingBottom: 24, gap: 14 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} tintColor={c.primary} />}
@@ -195,7 +196,8 @@ function TaskRow({ item, who, now, onTap, onCamera, onPhoto }: {
 function PhotoView({ task, photo, onClose }: { task: Item; photo: Photo; onClose: () => void }) {
   const { top, bottom } = useSafeAreaInsets();
   return (
-    <Modal animationType="slide" onRequestClose={onClose}>
+    // Drawn over the screen rather than in a Modal, which can't change the color of the clock and battery.
+    <View accessibilityViewIsModal style={StyleSheet.absoluteFill}>
       <View style={{ flex: 1, backgroundColor: c.camera, paddingTop: top + 16, paddingBottom: bottom + 16, paddingHorizontal: 16, gap: 16 }}>
         <Text accessibilityRole="header" style={s.photoTitle}>{task.description}</Text>
         <Image source={{ uri: photo.url }} resizeMode="contain" accessibilityLabel={`Photo by ${photo.takenByName ?? 'the crew'}`} style={{ flex: 1 }} />
@@ -203,7 +205,7 @@ function PhotoView({ task, photo, onClose }: { task: Item; photo: Photo; onClose
         {photo.comment ? <Text style={{ fontSize: 17, lineHeight: 24, color: '#ffffff' }}>{photo.comment}</Text> : null}
         <Button kind="onDark" label="Close" onPress={onClose} />
       </View>
-    </Modal>
+    </View>
   );
 }
 

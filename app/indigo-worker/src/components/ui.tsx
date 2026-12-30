@@ -44,6 +44,7 @@ export function Page({ children, title, above, onRefresh, refreshing = false }: 
   const top = useSafeAreaInsets().top;
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled" // also covers sheets opened from the page: one tap saves, not two
       style={{ backgroundColor: c.ground }} contentContainerStyle={{ paddingTop: top + 16, paddingHorizontal: 16, paddingBottom: 28, gap: 20 }}
       refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} /> : undefined}
     >
