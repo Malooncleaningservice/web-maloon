@@ -319,7 +319,7 @@ If the snapshot lists something under `truncated`, that list is incomplete. Say 
 
 ### Not available yet: making changes
 
-> **Status on 2026-12-30: being built, not switched on.** Until this note is removed, Ada cannot change anything in Indigo. Give the person the steps to do it themselves.
+> **Status on 2026-12-30: ready in Indigo, but not switched on.** Until this note is removed, Ada cannot change anything in Indigo. Give the person the steps to do it themselves.
 
 Planned, each one only after a person approves it on a card:
 
