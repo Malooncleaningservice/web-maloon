@@ -1,0 +1,149 @@
+import { useCallback, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, ErrorText, Field, Group, Loading, Page, StaleNotice, t, useToast } from '@/components/ui';
+import { api } from '@/lib/api';
+import { useSession, useWorker } from '@/lib/session';
+import { c } from '@/lib/theme';
+import type { ProfileChange, WorkerProfile } from '@/lib/types';
+import { useLoad } from '@/lib/use-load';
+
+type Key = 'phone' | 'email' | 'firstName' | 'lastName';
+const FIELDS: Record<Key, { label: string; approval: boolean }> = {
+  phone: { label: 'Phone', approval: false },
+  email: { label: 'Email', approval: false },
+  firstName: { label: 'First name', approval: true },
+  lastName: { label: 'Last name', approval: true },
+};
+
+export default function Profile() {
+  const me = useWorker();
+  const { signOut } = useSession();
+  const toast = useToast();
+  const [editing, setEditing] = useState<Key | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const load = useCallback(async () => {
+    const [profile, changes] = await Promise.all([api.profile(), api.profileChanges()]);
+    return { profile, changes };
+  }, []);
+  const { data, error, reload, refreshing, pull } = useLoad(load);
+  const name = data ? `${data.profile.firstName} ${data.profile.lastName}` : `${me.firstName} ${me.lastName}`;
+
+  async function leave() {
+    setLeaving(true);
+    try {
+      await signOut();
+    } catch (e) {
+      setLeaving(false);
+      toast((e as Error).message);
+    }
+  }
+
+  return (
+    <Page title={name.trim()} onRefresh={pull} refreshing={refreshing}>
+      {data ? (
+        <>
+          <StaleNotice error={error} />
+          <Group title="Contact" hint="Changes save right away.">
+            <Rows keys={['phone', 'email']} {...data} onEdit={setEditing} />
+          </Group>
+          <Group title="Legal name" hint="The office approves changes to your name.">
+            <Rows keys={['firstName', 'lastName']} {...data} onEdit={setEditing} />
+          </Group>
+        </>
+      ) : <Loading error={error} onRetry={reload} />}
+      <Button kind="quiet" label="Sign out" busy={leaving} onPress={leave} />
+      {editing && data ? (
+        <Edit
+          field={editing} profile={data.profile} onClose={() => setEditing(null)}
+          onSaved={(message) => { setEditing(null); toast(message); reload(); }}
+        />
+      ) : null}
+    </Page>
+  );
+}
+
+function Rows({ keys, profile, changes, onEdit }: { keys: Key[]; profile: WorkerProfile; changes: ProfileChange[]; onEdit: (k: Key) => void }) {
+  return (
+    <View style={t.card}>
+      {keys.map((key, i) => {
+        const waiting = changes.find((x) => x.field === key && x.status === 'pending');
+        const latest = changes.find((x) => x.field === key); // newest first
+        const { label } = FIELDS[key];
+        return (
+          <Pressable
+            key={key} accessibilityRole="button" disabled={!!waiting} onPress={() => onEdit(key)}
+            accessibilityLabel={`${label}, ${profile[key] || 'not set'}. ${waiting ? `Waiting for approval: ${waiting.newValue}` : 'Change'}`}
+            style={({ pressed }) => [s.row, { borderTopWidth: i ? 1 : 0, backgroundColor: pressed ? c.line : c.card }]}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={t.sub}>{label}</Text>
+              <Text style={[t.body, { fontWeight: '600' }]}>{profile[key] || 'Not set'}</Text>
+              {waiting ? <Text style={s.waiting}>Waiting for approval: {waiting.newValue}</Text> : null}
+              {latest?.status === 'rejected' ? <Text style={s.waiting}>The office declined: {latest.newValue}</Text> : null}
+            </View>
+            {waiting ? null : <Text style={s.change}>Change</Text>}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function Edit({ field, profile, onClose, onSaved }: { field: Key; profile: WorkerProfile; onClose: () => void; onSaved: (message: string) => void }) {
+  const { label, approval } = FIELDS[field];
+  const [value, setValue] = useState(profile[field] ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const bottom = useSafeAreaInsets().bottom;
+
+  async function save() {
+    const next = value.trim();
+    if (next === (profile[field] ?? '')) return onClose();
+    if (!next && approval) return setError(`${label} can’t be empty.`);
+    setBusy(true);
+    try {
+      if (field === 'firstName' || field === 'lastName') {
+        await api.requestChange(field, profile[field], next);
+        onSaved('Request sent to the office.');
+      } else {
+        await api.saveContact({ phone: profile.phone, email: profile.email, notes: profile.notes, [field]: next || null });
+        onSaved('Saved.');
+      }
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.backdrop}>
+        <View style={[s.sheet, { paddingBottom: bottom + 16 }]}>
+          <View style={{ paddingHorizontal: 4 }}>
+            <Text accessibilityRole="header" style={s.sheetTitle}>Change {label.toLowerCase()}</Text>
+            <Text style={[t.sub, { fontSize: 16, lineHeight: 22 }]}>{approval ? 'The office has to approve this first.' : 'The office will see the new one.'}</Text>
+          </View>
+          <Field
+            label={label} value={value} onChangeText={setValue} autoFocus autoCorrect={false}
+            autoCapitalize={approval ? 'words' : 'none'} keyboardType={field === 'phone' ? 'phone-pad' : field === 'email' ? 'email-address' : 'default'}
+          />
+          <ErrorText text={error} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button kind="quiet" label="Cancel" style={{ flex: 1 }} disabled={busy} onPress={onClose} />
+            <Button label={approval ? 'Send request' : 'Save'} style={{ flex: 1 }} busy={busy} onPress={save} />
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  row: { minHeight: 64, paddingVertical: 10, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopColor: c.line },
+  waiting: { fontSize: 14, lineHeight: 19, fontWeight: '600', color: c.attention },
+  change: { fontSize: 15, fontWeight: '700', color: c.primary },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(13, 17, 56, 0.55)' },
+  sheet: { backgroundColor: c.ground, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 22, paddingHorizontal: 16, gap: 16 },
+  sheetTitle: { fontSize: 22, lineHeight: 28, fontWeight: '800', color: c.heading },
+});

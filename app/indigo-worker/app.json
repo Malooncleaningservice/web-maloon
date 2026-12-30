@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Indigo",
+    "slug": "indigo-worker",
+    "scheme": "indigoworker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#eef0fa",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.maloonservices.indigo.worker"
+    },
+    "android": {
+      "package": "com.maloonservices.indigo.worker"
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        { "image": "./assets/icon.png", "imageWidth": 120, "backgroundColor": "#3f51b5" }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Indigo uses the camera to take photos of finished tasks.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Indigo checks that you are at the job when you take a task photo."
+        }
+      ]
+    ]
+  }
+}
