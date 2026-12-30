@@ -35,7 +35,7 @@ model Quote {
   ratePerSqFt    Float    @default(0.15)
   workerCount    Int      @default(1)
   status         String   @default("draft") // draft, sent, accepted, rejected
-  notes          String?
+  notes          String?  @db.Text
   total          Float    @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -113,7 +113,7 @@ model Job {
    status        String   @default("pending") // pending, in_progress, completed, cancelled
    completedAt   DateTime?
    scheduledDate DateTime?
-   notes         String?
+   notes         String?  @db.Text
    isRecurring           Boolean  @default(false)
   recurrencePattern     String?  // weekly, biweekly, fourWeekly, monthly
   recurrenceEndDate     DateTime?
@@ -284,4 +284,31 @@ model Notification {
   link      String?
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+// Every change the AgentSam agent (Ada) makes or tries to make. Append-only:
+// no code updates or deletes rows. Holds addresses and notes in full, so only
+// admins may see it whole; what goes back to Ada is redacted.
+model AgentChange {
+  id             String   @id @default(cuid())
+  createdAt      DateTime @default(now())
+  integration    String
+  action         String   // job.create, job.update, job.assign, quote.createDraft, service.create, service.update
+  entityType     String   // job, assignment, quote, service
+  entityId       String?
+  outcome        String   // applied, rejected, failed
+  errorCode      String?
+  reason         String   @db.Text
+  approvalId     String?
+  idempotencyKey String?
+  appliedKey     String?  @unique // the idempotency key, on applied rows only
+  requestHash    String
+  request        Json     // allowlisted fields only
+  before         Json?
+  after          Json?
+  response       Json?    // what Ada was sent, replayed when she retries
+
+  @@index([createdAt])
+  @@index([idempotencyKey])
+  @@index([entityType, entityId])
 }

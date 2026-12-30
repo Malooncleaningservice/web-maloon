@@ -1,4 +1,5 @@
 import { prisma } from '$lib/prisma';
+import { w9Details } from '$lib/server/worker-fields';
 import { json } from '@sveltejs/kit';
 import { hashPassword, generateIdentifierToken } from '$lib/auth';
 import { randomBytes } from 'node:crypto';
@@ -7,6 +8,7 @@ import { apiHandler } from '$lib/api-error';
 
 export const GET: RequestHandler = apiHandler(async () => {
 	const workers = await prisma.worker.findMany({
+		omit: w9Details,
 		include: {
 			assignments: { include: { job: true } },
 			user: { select: { id: true, email: true, identifierToken: true } }

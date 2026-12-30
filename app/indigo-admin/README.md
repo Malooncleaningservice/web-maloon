@@ -1,0 +1,36 @@
+# Indigo Admin for iPhone
+
+The app the office uses to run the day: who is on each job, the week's schedule, quotes, and requests from the crew. It signs in to the same Indigo server as the website (`app/maloon-app`). The app for cleaning staff is separate.
+
+## Run it
+
+You need Node 22 or newer. For the iPhone simulator or your own phone, you also need a Mac with Xcode.
+
+```sh
+npm install
+npm run ios                       # simulator
+npx expo run:ios --device         # a phone plugged in to the Mac
+```
+
+The app uses the live Indigo server unless you name another one, so changes you make in it are real. To use a local copy of the server:
+
+```sh
+EXPO_PUBLIC_INDIGO_URL=http://localhost:3000 npm run ios
+```
+
+Before you commit, run `npm run typecheck` and `npm test`.
+
+## How it works
+
+- `src/app` holds the screens. `src/lib/schedule.ts` holds the rules about days, times and who is free, and `src/lib/api.ts` every call to the server.
+- Only admin logins can use the app. Signing in keeps the server's session cookie, which lasts 7 days.
+- The assign sheet explains why someone can't take a job: their hours, or another job within 2 hours. The server checks the same rules and has the final say.
+- Moving a job to a time that doesn't suit its crew is allowed, with a warning.
+- A job can be finished once every task is done. The app warns about missing photos and prep items but doesn't stop you. A finished job can't be reopened.
+- Times show in the phone's time zone.
+
+## Not in this version
+
+- Writing new quotes, the price catalog, editing tasks and W-9 review, which stay on the website.
+- Alerts. The server doesn't send any yet.
+- Working without a signal.

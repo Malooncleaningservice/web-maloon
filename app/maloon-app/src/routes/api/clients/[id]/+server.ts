@@ -1,4 +1,5 @@
 import { prisma } from '$lib/prisma';
+import { workerName } from '$lib/server/worker-fields';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
@@ -14,7 +15,7 @@ export const GET: RequestHandler = apiHandler(async ({ params }) => {
 			jobs: {
 				orderBy: { createdAt: 'desc' },
 				include: {
-					assignments: { include: { worker: true } },
+					assignments: { include: { worker: workerName } },
 					_count: { select: { sections: true } }
 				}
 			}

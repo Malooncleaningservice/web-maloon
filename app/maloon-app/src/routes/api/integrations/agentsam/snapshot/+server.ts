@@ -1,6 +1,7 @@
 import { prisma } from '$lib/prisma';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { addDays, configuredTimeZone, localDay, toLocalIso } from '$lib/server/business-time';
 import { AGENTSAM, checkIntegrationCall, logIntegrationCall } from '$lib/integration-auth';
 
 // Read-only snapshot for the AgentSam agent (Ada).
@@ -31,9 +32,9 @@ type QuoteRow = QuoteItems & {
 	clientName: string | null; client: Named | null;
 };
 type JobRow = {
-	id: string; status: string; scheduledDate: Date | null; address: string;
+	id: string; status: string; scheduledDate: Date | null; address: string; updatedAt: Date;
 	clientName: string; client: Named | null; quoteId: string | null; quote: QuoteItems | null;
-	assignments: { workerId: string; scheduledDate: Date | null }[];
+	assignments: { id: string; workerId: string; scheduledDate: Date | null }[];
 };
 type WorkerRow = {
 	id: string; firstName: string; lastName: string; role: string;
@@ -41,7 +42,7 @@ type WorkerRow = {
 };
 type ServiceRow = {
 	id: string; name: string; description: string | null; basePrice: number; hasSizeMod: boolean;
-	sizeSmall: number | null; sizeMedium: number | null; sizeLarge: number | null; isActive: boolean;
+	sizeSmall: number | null; sizeMedium: number | null; sizeLarge: number | null; isActive: boolean; updatedAt: Date;
 };
 
 export const GET: RequestHandler = async ({ request }) => {
@@ -56,9 +57,9 @@ export const GET: RequestHandler = async ({ request }) => {
 		return json(body, { status, headers: { ...NO_STORE, ...headers } });
 	};
 
-	const timeZone = process.env.AGENTSAM_BUSINESS_TIMEZONE?.trim() ?? '';
+	const timeZone = configuredTimeZone;
 	const check = checkIntegrationCall(AGENTSAM, request);
-	if (check === 'not_configured' || !isTimeZone(timeZone)) {
+	if (check === 'not_configured' || !timeZone) {
 		return respond(503, { error: 'Integration not configured' }, { reason: 'not_configured' });
 	}
 	if (check === 'rate_limited') {
@@ -93,8 +94,8 @@ export const GET: RequestHandler = async ({ request }) => {
 };
 
 async function buildSnapshot(now: Date, timeZone: string) {
-	const local = (d: Date | null) => (d ? toLocalIso(d, timeZone) : null);
-	const today = toLocalIso(now, timeZone).slice(0, 10);
+	const local = (d: Date | null) => (d ? toLocalIso(d) : null);
+	const today = localDay(now);
 	const firstDay = addDays(today, -PAST_DAYS);
 	const lastDay = addDays(today, FUTURE_DAYS);
 
@@ -132,10 +133,10 @@ async function buildSnapshot(now: Date, timeZone: string) {
 				],
 			},
 			select: {
-				id: true, status: true, scheduledDate: true, address: true,
+				id: true, status: true, scheduledDate: true, address: true, updatedAt: true,
 				clientName: true, client, quoteId: true, quote: { select: itemNames },
 				assignments: {
-					select: { workerId: true, scheduledDate: true },
+					select: { id: true, workerId: true, scheduledDate: true },
 					orderBy: { assignedAt: 'asc' },
 				},
 			},
@@ -163,6 +164,7 @@ async function buildSnapshot(now: Date, timeZone: string) {
 			select: {
 				id: true, name: true, description: true, basePrice: true, hasSizeMod: true,
 				sizeSmall: true, sizeMedium: true, sizeLarge: true, isActive: true,
+				updatedAt: true,
 			},
 			orderBy: [{ name: 'asc' }, { id: 'asc' }],
 			take: LIMITS.services + 1,
@@ -183,7 +185,7 @@ async function buildSnapshot(now: Date, timeZone: string) {
 
 	return {
 		schemaVersion: SCHEMA_VERSION,
-		generatedAt: toLocalIso(now, timeZone),
+		generatedAt: toLocalIso(now),
 		timeZone,
 		jobRange: { firstDay, lastDay },
 		business: { name: business?.name ?? null },
@@ -204,6 +206,8 @@ async function buildSnapshot(now: Date, timeZone: string) {
 			client: j.client ?? { id: null, name: j.clientName },
 			location: { city: cityFrom(j.address) },
 			assignedWorkerIds: j.assignments.map(a => a.workerId),
+			// Exact UTC, unlike the other times: Ada sends it back as expectedUpdatedAt.
+			updatedAt: j.updatedAt.toISOString(),
 		})),
 		clients: cap('clients', clientRows),
 		workers: cap('workers', workerRows).map(w => ({
@@ -226,10 +230,12 @@ async function buildSnapshot(now: Date, timeZone: string) {
 				? { priceBySize: { small: s.sizeSmall, medium: s.sizeMedium, large: s.sizeLarge } }
 				: {}),
 			active: s.isActive,
+			updatedAt: s.updatedAt.toISOString(),
 		})),
 		// One entry per worker on a listed job. A job with none is unassigned.
 		dispatch: jobsInRange.flatMap(j =>
 			j.assignments.map(a => ({
+				id: a.id,
 				jobId: j.id,
 				workerId: a.workerId,
 				scheduledStart: local(a.scheduledDate ?? j.scheduledDate),
@@ -254,31 +260,4 @@ function cityFrom(address: string): string | null {
 	const city = parts.at(-2)!;
 	if (!/^[\p{L} .'-]+$/u.test(city)) return null;
 	return /^(apt|apartment|suite|ste|unit|floor|fl|bldg|building|room|rm)\b/i.test(city) ? null : city;
-}
-
-function isTimeZone(value: string): boolean {
-	if (!value) return false;
-	try {
-		new Intl.DateTimeFormat('en-US', { timeZone: value });
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-/** ISO 8601 local time with offset, such as 2026-01-05T09:00:00-05:00. */
-function toLocalIso(date: Date, timeZone: string): string {
-	const parts = Object.fromEntries(
-		new Intl.DateTimeFormat('en-US', {
-			timeZone, hourCycle: 'h23', timeZoneName: 'longOffset',
-			year: 'numeric', month: '2-digit', day: '2-digit',
-			hour: '2-digit', minute: '2-digit', second: '2-digit',
-		}).formatToParts(date).map(p => [p.type, p.value])
-	);
-	const offset = parts.timeZoneName.replace('GMT', '') || '+00:00';
-	return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`;
-}
-
-function addDays(day: string, days: number): string {
-	return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
