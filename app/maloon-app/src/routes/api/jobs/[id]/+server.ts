@@ -1,5 +1,6 @@
 import { prisma } from '$lib/prisma';
 import { parseDateTime } from '$lib/server/business-time';
+import { workerName } from '$lib/server/worker-fields';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
@@ -23,7 +24,7 @@ export const GET: RequestHandler = apiHandler(async ({ params }) => {
 				}
 			},
 			startWithTasks: { orderBy: { sortOrder: 'asc' } },
-			assignments: { include: { worker: true } }
+			assignments: { include: { worker: workerName } }
 		}
 	});
 	if (!job) return json({ error: 'Not found' }, { status: 404 });

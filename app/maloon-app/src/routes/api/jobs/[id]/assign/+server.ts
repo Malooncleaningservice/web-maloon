@@ -1,6 +1,7 @@
 import { prisma } from '$lib/prisma';
 import { parseDateTime } from '$lib/server/business-time';
 import { findAssignmentProblem, lockJobAndWorker } from '$lib/server/assignments';
+import { workerName } from '$lib/server/worker-fields';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
@@ -8,7 +9,7 @@ import { apiHandler } from '$lib/api-error';
 export const GET: RequestHandler = apiHandler(async ({ params }) => {
 	const assignments = await prisma.jobAssignment.findMany({
 		where: { jobId: params.id },
-		include: { worker: true }
+		include: { worker: workerName }
 	});
 	return json(assignments);
 });

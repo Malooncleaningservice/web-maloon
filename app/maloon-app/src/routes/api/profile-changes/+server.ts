@@ -1,4 +1,5 @@
 import { prisma } from '$lib/prisma';
+import { workerName } from '$lib/server/worker-fields';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
@@ -12,16 +13,19 @@ export const GET: RequestHandler = apiHandler(async ({ locals, url }) => {
 	}
 
 	const workerId = url.searchParams.get('workerId');
+	const status = url.searchParams.get('status');
 	const where: Record<string, unknown> = {};
+	if (status) where.status = status;
 	if (workerId) {
 		where.workerId = workerId;
 	}
 
 	const changes = await prisma.profileChange.findMany({
 		where,
-		include: { worker: true },
+		include: { worker: workerName },
 		orderBy: { requestedAt: 'desc' },
 		take: 100
 	});
-	return json(changes);
+	// The list for everyone says that W-9 details changed, but not to what.
+	return json(workerId ? changes : changes.map((c: { field: string }) => c.field.startsWith('w9') ? { ...c, oldValue: null, newValue: null } : c));
 });

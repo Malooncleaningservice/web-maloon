@@ -1,5 +1,6 @@
 import { prisma } from '$lib/prisma';
 import { addDays, isDay, parseDateTime, startOfDay } from '$lib/server/business-time';
+import { workerName } from '$lib/server/worker-fields';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
@@ -18,6 +19,10 @@ export const GET: RequestHandler = apiHandler(async ({ url }) => {
 		where.scheduledDate = { gte: startOfDay(dateParam), lt: startOfDay(addDays(dateParam, 1)) };
 	}
 
+	if (url.searchParams.get('scheduled') === 'none') {
+		where.scheduledDate = null;
+	}
+
 	if (statusParam) {
 		where.status = statusParam;
 	}
@@ -28,7 +33,7 @@ export const GET: RequestHandler = apiHandler(async ({ url }) => {
 			include: {
 				client: { select: { id: true, name: true } },
 				quote: { select: { id: true, total: true, status: true } },
-				assignments: { include: { worker: true } }
+				assignments: { include: { worker: workerName } }
 			},
 			orderBy: { createdAt: 'desc' },
 			skip,

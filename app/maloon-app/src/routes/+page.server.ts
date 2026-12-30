@@ -1,3 +1,4 @@
+import { workerName } from '$lib/server/worker-fields';
 import { prisma } from '$lib/prisma';
 import { addDays, localDay, startOfDay } from '$lib/server/business-time';
 import { redirect } from '@sveltejs/kit';
@@ -45,7 +46,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 				scheduledDate: { not: null }
 			},
 			include: {
-				assignments: { include: { worker: true } },
+				assignments: { include: { worker: workerName } },
 				sections: {
 					include: {
 						_count: { select: { tasks: true } }
@@ -60,7 +61,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 				scheduledDate: { gte: today, lt: tomorrow }
 			},
 			include: {
-				assignments: { include: { worker: true } }
+				assignments: { include: { worker: workerName } }
 			},
 			orderBy: { scheduledDate: 'asc' }
 		}),
