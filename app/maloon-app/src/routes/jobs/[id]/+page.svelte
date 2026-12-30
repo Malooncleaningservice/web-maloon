@@ -33,6 +33,10 @@
 	// Edit job fields
 	let showEditPanel = $state(false);
 	let editTotal = $state(0);
+	let editScheduled = $state('');
+	let editAddress = $state('');
+	let editNotes = $state('');
+	let editWarnings = $state<string[]>([]);
 	let editIsRecurring = $state(false);
 	let editRecurrencePattern = $state('');
 	let editRecurrenceEndDate = $state('');
@@ -165,7 +169,7 @@
 			});
 			if (res.status === 409) {
 				const data = await res.json();
-				toast.error(`Conflict: Worker is already assigned to "${data.conflict?.clientName}" on this date.`);
+				toast.error(data.error || "Worker could not be assigned.");
 				return;
 			}
 			if (!res.ok) throw new Error(await res.text());
@@ -195,8 +199,25 @@
 	}
 
 	// --- Job editing ---
+	/** Value for a datetime-local input, in the viewer's time zone. */
+	function toInputValue(iso?: string | null) {
+		if (!iso) return '';
+		const d = new Date(iso);
+		const pad = (n: number) => String(n).padStart(2, '0');
+		return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+	}
+
+	function formatScheduled(iso: string) {
+		return new Date(iso).toLocaleString('en-US', {
+			weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+		});
+	}
+
 	function openEdit() {
 		editTotal = job.total ?? 0;
+		editScheduled = toInputValue(job.scheduledDate);
+		editAddress = job.address ?? '';
+		editNotes = job.notes ?? '';
 		editIsRecurring = job.isRecurring ?? false;
 		editRecurrencePattern = job.recurrencePattern ?? '';
 		editRecurrenceEndDate = job.recurrenceEndDate?.slice(0, 10) ?? '';
@@ -204,12 +225,27 @@
 	}
 
 	async function saveEdit() {
+		if (!editAddress.trim() && job.address) {
+			toast.error('Address is required.');
+			return;
+		}
 		editSaving = true;
+		editWarnings = [];
 		try {
+			// Send these only when changed: a new address is looked up on the map
+			// again, and a new date moves the assigned workers.
+			const changes: Record<string, unknown> = {};
+			if (editScheduled !== toInputValue(job.scheduledDate)) {
+				changes.scheduledDate = editScheduled ? new Date(editScheduled).toISOString() : null;
+			}
+			if (editAddress.trim() !== (job.address ?? '')) changes.address = editAddress.trim();
+			if (editNotes !== (job.notes ?? '')) changes.notes = editNotes.trim() || null;
+
 			const res = await fetch(`/api/jobs/${jobId}`, {
 				method: 'PATCH',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
+					...changes,
 					total: editTotal,
 					isRecurring: editIsRecurring,
 					recurrencePattern: editRecurrencePattern || null,
@@ -217,6 +253,8 @@
 				}),
 			});
 			if (res.ok) {
+				const saved = await res.json().catch(() => ({}));
+				editWarnings = Array.isArray(saved.warnings) ? saved.warnings : [];
 				showEditPanel = false;
 				await loadJob();
 				toast.success('Job details saved.');
@@ -522,7 +560,10 @@
 		</div>
 
 		<!-- Job Edit & Recurrence Panel -->
-		<div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+		<div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
+			<span class={job.scheduledDate ? '' : 'text-secondary'} style="font-size: 0.9rem;">
+				📅 {job.scheduledDate ? formatScheduled(job.scheduledDate) : 'Not scheduled'}
+			</span>
 			{#if job.total != null && job.total > 0}
 				<span class="fw-bold" style="font-size: 1rem;">${job.total.toFixed(2)}</span>
 			{/if}
@@ -533,6 +574,11 @@
 				</button>
 			{/if}
 		</div>
+		{#each editWarnings as warning}
+			<div class="card card-tint-warn" style="margin-bottom: 12px; padding: 8px 12px;">
+				<p style="font-size: 0.85rem;">⚠ {warning}</p>
+			</div>
+		{/each}
 		{#if generateMessage}
 			<div class="card {generateMessage.startsWith('Generated') ? 'card-tint-success' : 'card-tint-warn'}" style="margin-bottom: 12px; padding: 8px 12px;">
 				<p style="font-size: 0.85rem;">{generateMessage}</p>
@@ -698,6 +744,8 @@
 
 	<!-- Edit Job Details Modal -->
 	<Modal bind:open={showEditPanel} title="Edit Job Details" maxWidth="440px">
+		<div class="mb-2"><label for="ejDate">Scheduled</label><input id="ejDate" type="datetime-local" bind:value={editScheduled} /></div>
+		<div class="mb-2"><label for="ejAddr">Address</label><input id="ejAddr" maxlength="191" bind:value={editAddress} /></div>
 		<div class="row mb-2">
 			<div class="col"><label for="ejTotal">Total ($)</label><input id="ejTotal" type="number" step="0.01" min="0" bind:value={editTotal} /></div>
 			<div class="col" style="display: flex; align-items: flex-end; gap: 8px;">
@@ -722,6 +770,7 @@
 				<div class="col"><label for="ejEndDate">End Date</label><input id="ejEndDate" type="date" bind:value={editRecurrenceEndDate} /></div>
 			</div>
 		{/if}
+		<div class="mb-4"><label for="ejNotes">Notes</label><textarea id="ejNotes" rows="2" bind:value={editNotes}></textarea></div>
 		<div style="display: flex; gap: 8px;">
 			<button class="btn btn-primary btn-sm" onclick={saveEdit} disabled={editSaving}>
 				{editSaving ? 'Saving...' : 'Save'}

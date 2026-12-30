@@ -2,7 +2,7 @@
 
 This guide is for answering questions about how Indigo works. It describes what each screen does, how to do common tasks, what Indigo cannot do, and what Ada can do in it.
 
-- **Based on:** the code in `app/maloon-app` on `main` at commit `6db8f86`, read on 2026-12-30.
+- **Based on:** the code in `app/maloon-app` on 2026-12-30, including job editing, which was added together with this version of the guide.
 - **Keep it current:** when a screen or rule changes, update this file in the same pull request.
 
 ## How to use this guide
@@ -120,8 +120,8 @@ In **Saved Quotes**, choose **Create Job**. The new job gets the client, address
 
 Two things to know:
 
-- The new job has **no date**, and no screen can add a date to an existing job. See [Dates on jobs](#dates-on-jobs).
-- The task names include the prices from the quote, and assigned workers see them.
+- The new job has **no date**. Open it, choose **Edit Details** and set **Scheduled**. Until then it does not show in Dispatch.
+- Task names do not include prices. Jobs made from quotes before this was changed still have prices in their task names, and assigned workers see them.
 
 Deleting a quote cannot be undone. A job made from it stays.
 
@@ -133,20 +133,16 @@ The list shows the newest jobs first. It can be filtered by date and status. The
 
 1. Open **Jobs** and choose **+ New Job**.
 2. Pick a client, or type the details.
-3. Fill in the address, **Scheduled** date and time, total and notes. Check the date and notes carefully, because they cannot be changed afterwards.
+3. Fill in the address, **Scheduled** date and time, total and notes.
 4. Choose **Create Job**, then open the job to add a checklist and workers.
 
 **Change a job**
 
-Open the job and choose **Edit Details**. Only the total and the recurring settings can be changed. The client, address, date and notes cannot be edited on any screen. To change one of them, create a new job with the right details and cancel the old one.
+Open the job and choose **Edit Details** to change the date and time, address, notes, total or recurring settings. The client cannot be changed: create a new job with the right client and cancel the old one.
 
-#### Dates on jobs
-
-The date and time are set only when the job is created on the Jobs page. A job made from a quote has no date, so it does not show in Dispatch or under Today's Jobs. To put that work on the schedule:
-
-1. Create a new job on the Jobs page with the client, address, total and date.
-2. Add its checklist by hand.
-3. Cancel the job without a date.
+- **Changing the date** also moves the assigned workers, except any who were given their own time in Dispatch. Indigo shows a warning if the new date clashes with a worker's other jobs, but still saves it. Tell the workers yourself.
+- **Clearing the date** takes the job off the schedule.
+- **Changing the address** also moves the spot where workers can take photos.
 
 **Job status**
 
@@ -197,7 +193,7 @@ The schedule, by **Day** or **Week**. Only jobs with a date appear.
 - The bar at the top counts jobs and adds up their totals as **Revenue**. With **All Status**, cancelled jobs are included.
 - The status filter includes **Unassigned**, for jobs with no worker.
 - In Day view, **Manage** on a job lets you assign or remove workers and start, complete, cancel or reopen the job.
-- **When assigning here, leave the time box empty.** If a time is entered, the assignment does not save and no message is shown. The worker gets the job's own time.
+- When assigning here, the time box is optional. Use it when a worker should start at a different time than the job. Left empty, the worker gets the job's own time.
 - The Workers panel shows each active worker's jobs. "No availability set" is normal.
 
 ### Clients
@@ -258,7 +254,7 @@ Photos need location turned on, and the worker must be within 150 metres (about 
 | --- | --- |
 | Location permission was denied | Allow location for the site in the browser's settings, then reload the page. |
 | Location is unavailable or took too long | Move to an open area and tap **Retry**. |
-| "You're about … m from the job site" | Move closer. If they are already there, the job's address may be wrong or placed wrongly on the map. Contact the office. An admin can add the photo instead. |
+| "You're about … m from the job site" | Move closer. If they are already there, the job's address may be wrong or placed wrongly on the map. Contact the office: an admin can correct the address or add the photo. |
 | Network error | Check the connection and tap **Retry**. |
 
 ### Profile
@@ -275,7 +271,7 @@ Photos need location turned on, and the worker must be within 150 metres (about 
 | Export or print a quote as a document | Copy the details into an email |
 | Invoices, payments or payroll | Use another tool |
 | Track working hours or clock in and out | Not recorded |
-| Change a job's date, address, client or notes | Create a new job and cancel the old one |
+| Change the client on a job | Create a new job and cancel the old one |
 | Set workers' available hours | Check with the worker before assigning |
 | Delete or reword checklist tasks | Add a new task; rename the section if that helps |
 | Reset your own forgotten password | Ask an admin for a new access code |
@@ -285,13 +281,11 @@ Photos need location turned on, and the worker must be within 150 metres (about 
 
 ## Common questions
 
-**Why isn't my job in Dispatch?** It has no date, it is on another day, or a status filter is on. Jobs made from quotes have no date.
+**Why isn't my job in Dispatch?** It has no date, it is on another day, or a status filter is on. Jobs made from quotes have no date until you set one in **Edit Details**.
 
 **Why can't I mark a job complete?** A task is still unticked. Workers also need every prep task and required photo.
 
 **Why won't Indigo let me assign this worker?** They have another job within 2 hours, or another job that day and one of the two has no time.
-
-**Why did my assignment in Dispatch disappear?** A time was entered in the time box. Leave it empty and try again.
 
 **Why is there no Create Job button on my quote?** It is marked accepted or rejected. Choose **↩ Draft** first.
 

@@ -73,7 +73,7 @@ export const POST: RequestHandler = apiHandler(async ({ params }) => {
 	return json(job, { status: 201 });
 });
 
-/** Group quote line items and add-ons into job sections with tasks */
+/** Group quote line items and add-ons into job sections with tasks. Workers see these, so leave prices out. */
 function groupLineItems(
 	lineItems: Array<{ name: string; price: number; size: string | null; quantity: number }>,
 	addons: Array<{ name: string; price: number }>
@@ -100,7 +100,7 @@ function groupLineItems(
 			sortOrder: sectionOrder++,
 			tasks: {
 				create: items.map((item, i) => ({
-					description: item.size || item.quantity > 1 ? `${item.name} — ${item.quantity}× @ $${item.price.toFixed(2)}/ea` : `Clean ${item.name} — $${item.price.toFixed(2)}`,
+					description: item.quantity > 1 ? `Clean ${item.name} — ${item.quantity}×` : `Clean ${item.name}`,
 					sortOrder: i,
 					requiredPhoto: false,
 				}))
@@ -115,7 +115,7 @@ function groupLineItems(
 			sortOrder: sectionOrder++,
 			tasks: {
 				create: addons.map((addon, i) => ({
-					description: `${addon.name} — $${addon.price.toFixed(2)}`,
+					description: addon.name,
 					sortOrder: i,
 					requiredPhoto: false,
 				}))
