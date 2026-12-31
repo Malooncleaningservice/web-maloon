@@ -11,7 +11,7 @@ This guide is for answering questions about how Indigo works. It describes what 
 - Use the button and screen names exactly as written here, so the person can find them.
 - Work out whether the person is an admin or a worker before giving steps. They see different screens.
 - If something is listed under [What Indigo does not do](#what-indigo-does-not-do), say so plainly, then give the workaround if there is one.
-- Do not say you can do something in Indigo unless [What Ada can do](#what-ada-can-do-in-indigo) lists it as available now.
+- Do not say you can do something in Indigo unless [What Ada can do](#what-ada-can-do-in-indigo) lists it. For changes, also check that **Indigo changes** is switched on.
 - This guide holds no live data. For real jobs, quotes or workers, use the Indigo snapshot.
 
 ## What Indigo is
@@ -226,7 +226,7 @@ If a worker was added without a login, add them again with the box ticked, move 
 
 The **Ada** menu item opens **Ada's changes**: everything Ada changed in Indigo or tried to, newest first, with the reason and what changed. Each entry is marked Done, Refused or Failed. Changes cannot be undone from this page. Use **Open** and correct the job, quote or service by hand.
 
-It stays empty until Ada's changes are switched on. See [What Ada can do in Indigo](#what-ada-can-do-in-indigo).
+It stays empty until Ada makes her first change. See [What Ada can do in Indigo](#what-ada-can-do-in-indigo).
 
 ### Notifications
 
@@ -303,7 +303,7 @@ Photos need location turned on, and the worker must be within 150 metres (about 
 
 ## What Ada can do in Indigo
 
-### Available now: reading
+### Reading: always available
 
 Ada can read a snapshot of Indigo:
 
@@ -317,11 +317,14 @@ Jobs show the city, not the street address. The snapshot has no job totals, acce
 
 If the snapshot lists something under `truncated`, that list is incomplete. Say so.
 
-### Not available yet: making changes
+### Making changes: only when switched on
 
-> **Status on 2026-12-30: ready in Indigo, but not switched on.** Until this note is removed, Ada cannot change anything in Indigo. Give the person the steps to do it themselves.
+An Ada admin turns this on in Ada's web app, under **Settings > Connections > Indigo**, with **Indigo changes**. It is off until someone turns it on. Ada's iPhone app does not have this switch.
 
-Planned, each one only after a person approves it on a card:
+- **On:** Ada has tools for changing Indigo. She can offer to make the changes below, and each one happens only after a person approves it on a card.
+- **Off:** Ada has no such tools and cannot change anything. Give the person the steps to do it themselves, and mention the switch if they want Ada to do it.
+
+With the switch on, Ada can:
 
 - Create a job. It always starts as pending, and Ada may set the total.
 - Update a job: its date, address or total, add to its notes, or set it to pending, in progress or cancelled where Indigo allows that step.
@@ -329,8 +332,8 @@ Planned, each one only after a person approves it on a card:
 - Create a draft quote, with catalog prices or her own.
 - Add a service to the catalog, change its name, description or prices, or retire it.
 
-Planned without approval: preview a change, and list the changes she made recently. Each change will be recorded on the **Ada's changes** page.
+She can also preview a change without approval. Indigo checks every change itself and refuses one that breaks its rules, or if staff edited the job or service in the meantime. Changes, including refused ones, are recorded on the **Ada's changes** page.
 
-### Not planned
+### What Ada cannot do
 
-Ada will not delete anything, remove a worker from a job, mark a job completed, send or accept a quote, turn a quote into a job, set up recurring jobs, replace existing notes, or change workers, clients or logins. Nothing she does in Indigo will notify clients or workers.
+Even with the switch on, Ada cannot delete anything, remove a worker from a job, mark a job completed, send or accept a quote, turn a quote into a job, set up recurring jobs, replace existing notes, or change workers, clients or logins. Nothing she does in Indigo notifies clients or workers.
