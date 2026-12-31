@@ -2,6 +2,7 @@ import { geocodeAddress } from '$lib/geo';
 import {
 	WriteError, agentWrite, checkNotStale, dateTime, nullable, number, oneOf, text,
 } from '$lib/server/agent-writes';
+import { alertJobChange } from '$lib/server/alerts';
 import { lockJobAndWorker, moveAssignments } from '$lib/server/assignments';
 import { toLocalIso } from '$lib/server/business-time';
 import { VALID_STATUS_TRANSITIONS } from '$lib/server/job-status';
@@ -76,7 +77,9 @@ export const POST = agentWrite({
 		}
 		if (job.assignments.length === 0) warnings.push('Job has no workers assigned');
 
-		const updated = await tx.job.update({ where: { id: input.jobId }, data, select: { updatedAt: true } });
+		const updated = await tx.job.update({
+			where: { id: input.jobId }, data, select: { updatedAt: true, status: true, scheduledDate: true },
+		});
 		// A dry run is rolled back, so Ada needs the value the job still has.
 		return {
 			entityId: input.jobId,
@@ -84,6 +87,7 @@ export const POST = agentWrite({
 			after,
 			warnings,
 			updatedAt: input.dryRun ? job.updatedAt : updated.updatedAt,
+			afterSave: () => alertJobChange(input.jobId, job, updated),
 		};
 	},
 });

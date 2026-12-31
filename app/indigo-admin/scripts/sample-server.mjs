@@ -172,6 +172,7 @@ function handle(req, url, body) {
 
   const [, , kind, key1, action] = url.pathname.split('/');
   switch (`${req.method} ${kind}${key1 ? '/:id' : ''}${action ? `/${action}` : ''}`) {
+    case 'POST push-devices': return { data: { success: true } };
     case 'GET dashboard/:id': {
       const today = localDay(new Date());
       return { data: {

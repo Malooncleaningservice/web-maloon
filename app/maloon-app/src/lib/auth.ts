@@ -109,11 +109,14 @@ export async function validateSession(token: string) {
 		return null;
 	}
 
-	return session.user;
+	return { ...session.user, sessionId: session.id };
 }
 
 export async function deleteSession(token: string) {
-	await prisma.session.deleteMany({ where: { token } });
+	const session = await prisma.session.findUnique({ where: { token }, select: { id: true } });
+	if (!session) return;
+	await prisma.pushDevice.deleteMany({ where: { sessionId: session.id } });
+	await prisma.session.deleteMany({ where: { id: session.id } });
 }
 
 // ---------------------------------------------------------------------------

@@ -176,7 +176,7 @@ On the job's **Overview** tab, choose **Manage Workers**, pick a worker and choo
 - the worker has another job that day and either job has no time, or
 - the job is outside the worker's saved hours for that day. No screen sets those hours, so most workers have none and this check is skipped.
 
-Cancelled jobs do not count as clashes. Workers are not notified, so tell them yourself.
+Cancelled jobs do not count as clashes. The worker gets an alert if they use the Indigo iPhone app with alerts on. Otherwise, tell them yourself.
 
 **Recurring jobs**
 
@@ -230,7 +230,14 @@ It stays empty until Ada makes her first change. See [What Ada can do in Indigo]
 
 ### Notifications
 
-The bell shows one kind of message: a worker asked to change their name or tax details. New jobs, finished jobs and quotes do not create notifications.
+The bell shows one kind of message: a worker asked to change their name or tax details. New jobs, finished jobs and quotes do not show there.
+
+The iPhone apps get alerts. They need the app installed, signed in, and alerts allowed on the phone:
+
+- **Workers (Indigo app):** a new job, a new time, a cancelled or deleted job, a cancelled job that is back on, and being taken off a job. Jobs dated before today cause none.
+- **Admins (Indigo Admin app):** a job finished by someone else, a name change or W-9 waiting for review, and each change Ada saves.
+
+An alert can fail to arrive, for example without a signal, so do not treat one as proof that someone knows. The change itself is saved either way.
 
 ## For workers
 
@@ -273,7 +280,7 @@ Photos need location turned on, and the worker must be within 150 metres (about 
 
 | Not available | Instead |
 | --- | --- |
-| Email, text or notify clients or workers | Contact them yourself |
+| Email or text clients or workers | Contact them yourself. The iPhone apps alert workers about their jobs, see [Notifications](#notifications). |
 | Export or print a quote as a document | Copy the details into an email |
 | Invoices, payments or payroll | Use another tool |
 | Track working hours or clock in and out | Not recorded |
@@ -283,7 +290,7 @@ Photos need location turned on, and the worker must be within 150 metres (about 
 | Reset your own forgotten password | Ask an admin for a new access code |
 | Create admin logins | Needs a developer |
 | Sync with a calendar | Use Dispatch |
-| iPhone app | Being designed, not available yet. Use the website on the phone. |
+| iPhone app | Indigo (workers) and Indigo Admin (office) are being tested and are not in the App Store yet. Without them, use the website on the phone. |
 
 ## Common questions
 
@@ -336,4 +343,4 @@ She can also preview a change without approval. Indigo checks every change itsel
 
 ### What Ada cannot do
 
-Even with the switch on, Ada cannot delete anything, remove a worker from a job, mark a job completed, send or accept a quote, turn a quote into a job, set up recurring jobs, replace existing notes, or change workers, clients or logins. Nothing she does in Indigo notifies clients or workers.
+Even with the switch on, Ada cannot delete anything, remove a worker from a job, mark a job completed, send or accept a quote, turn a quote into a job, set up recurring jobs, replace existing notes, or change workers, clients or logins. Nothing she does in Indigo notifies clients. When she assigns a worker, or moves, cancels or reopens a job, the workers on it get the usual iPhone alert, and admins get an alert about each change she saves.

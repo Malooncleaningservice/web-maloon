@@ -15,6 +15,7 @@ declare global {
 				} | null;
 			} | null;
 			sessionToken: string | null;
+			sessionId?: string;
 		}
 		interface PageData {
 			user: Locals['user'];

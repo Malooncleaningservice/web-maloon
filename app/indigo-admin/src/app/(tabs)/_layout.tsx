@@ -1,9 +1,11 @@
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
+import { useAlerts } from '@/lib/alerts';
 import { c } from '@/lib/theme';
 
 export default function TabLayout() {
+  useAlerts();
   const bottom = useSafeAreaInsets().bottom;
   return (
     <Tabs

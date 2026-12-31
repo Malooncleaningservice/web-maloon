@@ -98,6 +98,8 @@ async function handle(req, url, body) {
       if (!item) throw fail(404, 'Task not found');
       return { data: check(item, body.completed, me) };
     }
+    case 'POST /api/push-devices':
+      return { data: { success: true } };
     case 'GET /api/worker/me':
       return { data: { ...WORKERS[me], ...contact[me] } };
     case 'PATCH /api/worker/me':

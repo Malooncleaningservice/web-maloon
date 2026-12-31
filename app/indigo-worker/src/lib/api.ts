@@ -54,6 +54,8 @@ export const api = {
   signInWithCode: (identifierToken: string) => send('POST', '/api/auth/login', { identifierToken }),
   finishSetup: (email: string, password: string) => send('POST', '/api/auth/setup', { email, password }),
   signOut: () => send('POST', '/api/auth/logout', {}),
+  /** Says where to send this person's alerts. Signing out removes it. */
+  addPhone: (token: string) => send('POST', '/api/push-devices', { token, app: 'worker' }),
 
   jobs: () => request<Job[]>('/api/worker/jobs'),
   job: (id: string) => request<Job>(`/api/worker/jobs/${id}`),

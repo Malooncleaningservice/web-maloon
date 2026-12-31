@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { prisma } from '$lib/prisma';
 import { AGENTSAM_WRITE, checkIntegrationCall, logIntegrationCall } from '$lib/integration-auth';
+import { alertAdaChange } from '$lib/server/alerts';
 import { configuredTimeZone, isDay, parseDateTime } from '$lib/server/business-time';
 
 // ---------------------------------------------------------------------------
@@ -124,6 +125,8 @@ export type WriteResult = {
 	warnings?: string[];
 	/** The record's `updatedAt`, for Ada to send as `expectedUpdatedAt`. */
 	updatedAt?: Date;
+	/** Runs once the change is saved. Never for a dry run or a retry. Must not throw. */
+	afterSave?: () => void;
 };
 
 type Input = Record<string, any>;
@@ -260,6 +263,10 @@ export function agentWrite(definition: WriteAction): RequestHandler {
 				if (err instanceof DryRunDone) return err.result;
 				throw err;
 			});
+			if (!dryRun) {
+				alertAdaChange(action, result);
+				result.afterSave?.();
+			}
 			return respond(dryRun ? 200 : successStatus, describe(result), dryRun ? { reason: 'dry_run' } : {});
 		} catch (caught) {
 			let err = caught;

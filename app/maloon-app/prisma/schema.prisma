@@ -251,6 +251,7 @@ model User {
 
   sessions        Session[]
   notifications   Notification[]
+  pushDevices     PushDevice[]
 }
 
 model Session {
@@ -284,6 +285,21 @@ model Notification {
   link      String?
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+// A phone that gets alerts. Signing out removes it. A session that merely runs
+// out does not, so staff keep hearing about their jobs.
+model PushDevice {
+  id        String   @id @default(cuid())
+  token     String   @unique // Expo push token
+  app       String   // admin, worker
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sessionId])
 }
 
 // Every change the AgentSam agent (Ada) makes or tries to make. Append-only:

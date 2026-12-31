@@ -67,6 +67,13 @@ export function localMinutes(date: Date): number {
 	return h * 60 + m;
 }
 
+/** For people, such as "Tue, Jan 5 at 9:00 AM", or only the day if there is no time yet. */
+export function describeWhen(date: Date): string {
+	const day = date.toLocaleDateString('en-US', { timeZone: TIME_ZONE, weekday: 'short', month: 'short', day: 'numeric' });
+	if (localMinutes(date) === 0) return day;
+	return `${day} at ${date.toLocaleTimeString('en-US', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' })}`;
+}
+
 export function isDay(value: string): boolean {
 	return /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(`${value}T00:00:00Z`));
 }

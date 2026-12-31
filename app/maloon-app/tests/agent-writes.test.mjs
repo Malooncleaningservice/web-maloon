@@ -89,7 +89,7 @@ before(async () => {
 });
 
 beforeEach(async () => {
-	for (const t of ['AgentChange', 'JobAssignment', 'WorkerAvailability', 'JobTask', 'JobSection', 'StartWithTask', 'Job', 'QuoteLineItem', 'QuoteAddon', 'Quote', 'Session', 'User', 'Worker', 'Client', 'LineItem', 'Business']) {
+	for (const t of ['AgentChange', 'JobAssignment', 'WorkerAvailability', 'JobTask', 'JobSection', 'StartWithTask', 'Job', 'QuoteLineItem', 'QuoteAddon', 'Quote', 'Session', 'PushDevice', 'ProfileChange', 'Notification', 'User', 'Worker', 'Client', 'LineItem', 'Business']) {
 		await db.query(`DELETE FROM ${t}`);
 	}
 	await db.query("INSERT INTO Business (id, name, slug, updatedAt) VALUES ('b', 'Test', 'test', NOW(3))");
