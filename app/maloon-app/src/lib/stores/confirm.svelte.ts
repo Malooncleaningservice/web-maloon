@@ -1,3 +1,4 @@
+import { tr } from '$lib/i18n';
 /**
  * Global confirm dialog — replaces blocking `confirm()` calls for
  * destructive/irreversible actions. Mount a single <ConfirmDialogHost />
@@ -32,8 +33,8 @@ export function confirmAction(opts: ConfirmOptions): Promise<boolean> {
 	return new Promise((resolve) => {
 		confirmState.title = opts.title;
 		confirmState.description = opts.description ?? '';
-		confirmState.confirmText = opts.confirmText ?? 'Confirm';
-		confirmState.cancelText = opts.cancelText ?? 'Cancel';
+		confirmState.confirmText = opts.confirmText ?? tr('Confirm');
+		confirmState.cancelText = opts.cancelText ?? tr('Cancel');
 		confirmState.danger = opts.danger ?? false;
 		confirmState.resolve = resolve;
 		confirmState.open = true;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr, locale, statusText } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -131,7 +132,7 @@
 			window.scrollTo({ top: 0, behavior: 'smooth' });
 		} catch (e) {
 			console.error('Failed to load quote for editing', e);
-			toast.error('Failed to load quote.');
+			toast.error(tr('Failed to load quote.'));
 		}
 	}
 
@@ -144,7 +145,7 @@
 			goto(`/jobs/${job.id}`);
 		} catch (e) {
 			console.error('Conversion failed', e);
-			toast.error('Failed to create job from quote.');
+			toast.error(tr('Failed to create job from quote.'));
 		} finally {
 			convertingId = null;
 		}
@@ -153,9 +154,9 @@
 	let deletingQuoteId = $state<string | null>(null);
 	async function deleteQuote(quoteId: string, clientName: string) {
 		const ok = await confirmAction({
-			title: 'Delete this quote?',
-			description: `Quote for "${clientName || 'this client'}" will be permanently removed. This cannot be undone.`,
-			confirmText: 'Delete',
+			title: tr('Delete this quote?'),
+			description: tr('Quote for "{name}" will be permanently removed. This cannot be undone.', { name: clientName || tr('this client') }),
+			confirmText: tr('Delete'),
 			danger: true,
 		});
 		if (!ok) return;
@@ -164,13 +165,13 @@
 			const res = await fetch(`/api/quotes/${quoteId}`, { method: 'DELETE' });
 			if (!res.ok) {
 				const data = await res.json().catch(() => ({}));
-				throw new Error(data.error || 'Delete failed');
+				throw new Error(data.error || tr('Delete failed'));
 			}
-			toast.success('Quote deleted.');
+			toast.success(tr('Quote deleted.'));
 			await loadQuotes();
 		} catch (e) {
 			console.error('Delete quote failed', e);
-			toast.error(e instanceof Error ? e.message : 'Failed to delete quote.');
+			toast.error(e instanceof Error ? e.message : tr('Failed to delete quote.'));
 		} finally {
 			deletingQuoteId = null;
 		}
@@ -188,20 +189,20 @@
 			});
 			if (!res.ok) {
 				const data = await res.json().catch(() => ({}));
-				throw new Error(data.error || 'Failed to update status');
+				throw new Error(data.error || tr('Failed to update status'));
 			}
-			toast.success(`Quote marked as ${status}.`);
+			toast.success(tr('Quote marked as {status}.', { status: tr(status) }));
 			await loadQuotes();
 		} catch (e) {
 			console.error('Status update failed', e);
-			toast.error(e instanceof Error ? e.message : 'Failed to update status.');
+			toast.error(e instanceof Error ? e.message : tr('Failed to update status.'));
 		} finally {
 			statusUpdatingId = null;
 		}
 	}
 
 	function formatDate(dateStr: string) {
-		return new Date(dateStr).toLocaleDateString('en-US', {
+		return new Date(dateStr).toLocaleDateString(locale(), {
 			month: 'short', day: 'numeric', year: 'numeric'
 		});
 	}
@@ -307,12 +308,12 @@
 
 			if (!res.ok) throw new Error(await res.text());
 			const quote = await res.json();
-			toast.success(`Quote ${editingId ? 'updated' : 'saved'}! #${quote.id.slice(0, 8)} — $${grandTotal.toFixed(2)}`);
+			toast.success(tr(editingId ? 'Quote updated! #{id} — ${total}' : 'Quote saved! #{id} — ${total}', { id: quote.id.slice(0, 8), total: grandTotal.toFixed(2) }));
 			resetForm();
 			await loadQuotes();
 		} catch (e) {
 			console.error('Save failed', e);
-			toast.error('Failed to save quote.');
+			toast.error(tr('Failed to save quote.'));
 		} finally {
 			saving = false;
 		}
@@ -322,9 +323,9 @@
 		const hasContent = clientName || address || squareFootage > 0 || selectedItems.length > 0 || customItems.length > 0;
 		if (hasContent) {
 			const ok = await confirmAction({
-				title: 'Discard this quote?',
-				description: 'All entered fields and selected items will be cleared.',
-				confirmText: 'Discard',
+				title: tr('Discard this quote?'),
+				description: tr('All entered fields and selected items will be cleared.'),
+				confirmText: tr('Discard'),
 				danger: true
 			});
 			if (!ok) return;
@@ -346,28 +347,28 @@
 	<button
 		class="btn {activeTab === 'new' ? 'btn-primary' : 'btn-outline'}"
 		onclick={() => activeTab = 'new'}
-	>✚ {editingId ? 'Edit Quote' : 'New Quote'}</button>
+	>✚ {editingId ? tr('Edit Quote') : tr('New Quote')}</button>
 	<button
 		class="btn {activeTab === 'saved' ? 'btn-primary' : 'btn-outline'}"
 		onclick={() => activeTab = 'saved'}
-	>📋 Saved Quotes ({quotes.length})</button>
+	>📋 {tr('Saved Quotes')} ({quotes.length})</button>
 </div>
 
 <!-- SAVED QUOTES TAB -->
 {#if activeTab === 'saved'}
 	<div class="card">
 		<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-			<h2 style="font-size: 1.2rem;">Saved Quotes</h2>
-			<button class="btn btn-outline btn-sm" onclick={loadQuotes}>🔄 Refresh</button>
+			<h2 style="font-size: 1.2rem;">{tr('Saved Quotes')}</h2>
+			<button class="btn btn-outline btn-sm" onclick={loadQuotes}>{tr('🔄 Refresh')}</button>
 		</div>
 
 		{#if loadingQuotes}
-			<p class="text-secondary" style="text-align: center; padding: 24px;">Loading...</p>
+			<p class="text-secondary" style="text-align: center; padding: 24px;">{tr('Loading...')}</p>
 		{:else if quotes.length === 0}
 			<div style="text-align: center; padding: 32px;">
-				<p class="text-secondary mb-4">No quotes yet.</p>
+				<p class="text-secondary mb-4">{tr('No quotes yet.')}</p>
 				<button class="btn btn-primary" onclick={() => activeTab = 'new'}>
-					✚ Create Your First Quote
+					{tr('✚ Create Your First Quote')}
 				</button>
 			</div>
 		{:else}
@@ -375,12 +376,12 @@
 				<table>
 					<thead>
 						<tr>
-							<th>Date</th>
-							<th>Client</th>
-							<th>Address</th>
-							<th>Total</th>
-							<th>Status</th>
-							<th>Action</th>
+							<th>{tr('Date')}</th>
+							<th>{tr('Client')}</th>
+							<th>{tr('Address')}</th>
+							<th>{tr('Total')}</th>
+							<th>{tr('Status')}</th>
+							<th>{tr('Action')}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -392,28 +393,28 @@
 								<td style="font-size: 0.85rem; font-weight: 600;">${quote.total.toFixed(2)}</td>
 							<td>
 								<span class="badge {statusBadgeClass(quote.status)}" style="font-size: 0.75rem;">
-									{quote.status.toUpperCase()}
+									{statusText(quote.status).toUpperCase()}
 								</span>
 							</td>
 							<td style="white-space: nowrap;">
 								{#if quote.status === 'accepted' || quote.status === 'rejected'}
-									<button class="btn btn-sm btn-outline" onclick={() => deleteQuote(quote.id, quote.clientName)} disabled={deletingQuoteId === quote.id} title="Delete quote" style="margin-right: 4px;">
+									<button class="btn btn-sm btn-outline" onclick={() => deleteQuote(quote.id, quote.clientName)} disabled={deletingQuoteId === quote.id} title={tr('Delete quote')} style="margin-right: 4px;">
 										{deletingQuoteId === quote.id ? '⏳' : '🗑'}
 									</button>
-									<button class="btn btn-sm btn-outline" onclick={() => changeQuoteStatus(quote.id, 'draft')} disabled={statusUpdatingId === quote.id} title="Move back to draft">
-										↩ Draft
+									<button class="btn btn-sm btn-outline" onclick={() => changeQuoteStatus(quote.id, 'draft')} disabled={statusUpdatingId === quote.id} title={tr('Move back to draft')}>
+										{tr('↩ Draft')}
 									</button>
 								{:else}
-									<button class="btn btn-outline btn-sm" onclick={() => editQuote(quote.id)} style="margin-right: 4px;">Edit</button>
+									<button class="btn btn-outline btn-sm" onclick={() => editQuote(quote.id)} style="margin-right: 4px;">{tr('Edit')}</button>
 									<button
 										class="btn btn-success btn-sm"
 										onclick={() => convertToJob(quote.id)}
 										disabled={convertingId === quote.id}
 										style="margin-right: 4px;"
 									>
-										{convertingId === quote.id ? '⏳' : '🔨 Create Job'}
+										{convertingId === quote.id ? '⏳' : tr('🔨 Create Job')}
 									</button>
-									<button class="btn btn-sm btn-outline" onclick={() => deleteQuote(quote.id, quote.clientName)} disabled={deletingQuoteId === quote.id} title="Delete quote">
+									<button class="btn btn-sm btn-outline" onclick={() => deleteQuote(quote.id, quote.clientName)} disabled={deletingQuoteId === quote.id} title={tr('Delete quote')}>
 										{deletingQuoteId === quote.id ? '⏳' : '🗑'}
 									</button>
 								{/if}
@@ -422,18 +423,18 @@
 						{#if quote.status === 'draft' || quote.status === 'sent'}
 							<tr style="background: var(--bg);">
 								<td colspan="6" style="padding: 6px 12px; font-size: 0.8rem;">
-									<span class="text-secondary" style="margin-right: 8px;">Mark as:</span>
+									<span class="text-secondary" style="margin-right: 8px;">{tr('Mark as:')}</span>
 									{#if quote.status === 'draft'}
 										<button class="btn btn-sm btn-outline" onclick={() => changeQuoteStatus(quote.id, 'sent')} disabled={statusUpdatingId === quote.id}>
-											{statusUpdatingId === quote.id ? '⏳' : '📤 Sent'}
+											{statusUpdatingId === quote.id ? '⏳' : tr('📤 Sent')}
 										</button>
 									{/if}
 									{#if quote.status === 'sent'}
 										<button class="btn btn-sm btn-success" onclick={() => changeQuoteStatus(quote.id, 'accepted')} disabled={statusUpdatingId === quote.id} style="margin-right: 4px;">
-											{statusUpdatingId === quote.id ? '⏳' : '✓ Accepted'}
+											{statusUpdatingId === quote.id ? '⏳' : tr('✓ Accepted')}
 										</button>
 										<button class="btn btn-sm btn-danger" onclick={() => changeQuoteStatus(quote.id, 'rejected')} disabled={statusUpdatingId === quote.id}>
-											{statusUpdatingId === quote.id ? '⏳' : '✕ Rejected'}
+											{statusUpdatingId === quote.id ? '⏳' : tr('✕ Rejected')}
 										</button>
 									{/if}
 								</td>
@@ -449,14 +450,14 @@
 <!-- NEW QUOTE TAB -->
 {:else}
 	<div class="card">
-		<h2 style="margin-bottom: 12px;">{editingId ? 'Edit Quote' : 'New Quote'}</h2>
+		<h2 style="margin-bottom: 12px;">{editingId ? tr('Edit Quote') : tr('New Quote')}</h2>
 
 		<!-- Client Select -->
 		{#if clients.length > 0}
 			<div class="mb-4">
-				<label for="clientSelect">Select Client (optional)</label>
+				<label for="clientSelect">{tr('Select Client (optional)')}</label>
 				<select id="clientSelect" value={selectedClientId} onchange={onClientSelect}>
-					<option value="">— Type manually below —</option>
+					<option value="">{tr('— Type manually below —')}</option>
 					{#each clients as c}
 						<option value={c.id}>{c.name}{c.phone ? ` — ${c.phone}` : ''}</option>
 					{/each}
@@ -467,40 +468,40 @@
 		<!-- Client Info -->
 		<div class="row mb-4">
 			<div class="col">
-				<label for="clientName">Client / Business Name</label>
+				<label for="clientName">{tr('Client / Business Name')}</label>
 				<input id="clientName" bind:value={clientName} placeholder="Acme Corp" />
 			</div>
 			<div class="col">
-				<label for="clientPhone">Phone</label>
+				<label for="clientPhone">{tr('Phone')}</label>
 				<input id="clientPhone" bind:value={clientPhone} placeholder="(555) 123-4567" />
 			</div>
 		</div>
 		<div class="mb-4">
-			<label for="address">Site Address</label>
+			<label for="address">{tr('Site Address')}</label>
 			<input id="address" bind:value={address} placeholder="123 Main St, Columbus, OH" />
 		</div>
 
 		<!-- Square Footage + Rate -->
 		<div class="row mb-4">
 			<div class="col">
-				<label for="sqft">Square Footage</label>
+				<label for="sqft">{tr('Square Footage')}</label>
 				<input id="sqft" type="number" bind:value={squareFootage} min="0" placeholder="2500" />
 			</div>
 			<div class="col">
-				<label for="rate">Rate per Sq Ft ($)</label>
+				<label for="rate">{tr('Rate per Sq Ft ($)')}</label>
 				<input id="rate" type="number" bind:value={ratePerSqFt} step="0.01" min="0" />
 			</div>
 			<div class="col">
-				<label for="workers">Est. Workers</label>
+				<label for="workers">{tr('Est. Workers')}</label>
 				<input id="workers" type="number" bind:value={workerCount} min="1" />
 			</div>
 		</div>
 		<div class="text-secondary mb-4">
-			Base: {squareFootage.toLocaleString()} sq ft × ${ratePerSqFt.toFixed(2)} = <strong>${baseTotal.toFixed(2)}</strong>
+			{tr('Base:')} {squareFootage.toLocaleString(locale())} {tr('sq ft')} × ${ratePerSqFt.toFixed(2)} = <strong>${baseTotal.toFixed(2)}</strong>
 		</div>
 
 		<!-- Line Items -->
-		<h3 style="margin-bottom: 8px; font-size: 1rem;">Areas / Services</h3>
+		<h3 style="margin-bottom: 8px; font-size: 1rem;">{tr('Areas / Services')}</h3>
 		<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; position: relative;">
 			{#each lineItemCatalog as item}
 				{@const selected = selectedItems.find(i => i.id === item.id)}
@@ -519,10 +520,10 @@
 			{@const sizingItem = lineItemCatalog.find(i => i.id === showSizePicker)}
 			{#if sizingItem}
 				<div class="size-popup">
-					<button onclick={() => selectSize(sizingItem, 'Small')}>Small (${sizingItem.sizeSmall})</button>
-					<button onclick={() => selectSize(sizingItem, 'Medium')}>Medium (${sizingItem.sizeMedium})</button>
-					<button onclick={() => selectSize(sizingItem, 'Large')}>Large (${sizingItem.sizeLarge})</button>
-					<button onclick={() => showSizePicker = null} class="btn-outline btn-sm">Cancel</button>
+					<button onclick={() => selectSize(sizingItem, 'Small')}>{tr('Small')} (${sizingItem.sizeSmall})</button>
+					<button onclick={() => selectSize(sizingItem, 'Medium')}>{tr('Medium')} (${sizingItem.sizeMedium})</button>
+					<button onclick={() => selectSize(sizingItem, 'Large')}>{tr('Large')} (${sizingItem.sizeLarge})</button>
+					<button onclick={() => showSizePicker = null} class="btn-outline btn-sm">{tr('Cancel')}</button>
 				</div>
 			{/if}
 		{/if}
@@ -530,7 +531,7 @@
 		<!-- Selected Items Breakdown -->
 		{#if selectedItems.length > 0}
 			<div class="card" style="background: var(--bg); margin-bottom: 12px;">
-				<h4 style="font-size: 0.9rem; margin-bottom: 8px;">Selected Items</h4>
+				<h4 style="font-size: 0.9rem; margin-bottom: 8px;">{tr('Selected Items')}</h4>
 				{#each selectedItems as item}
 					<div class="task-row">
 						<span class="task-desc">{item.name}</span>
@@ -548,15 +549,15 @@
 		{/if}
 
 		<!-- Custom Add-Ons -->
-		<h3 style="margin-bottom: 8px; font-size: 1rem;">Custom Add-Ons</h3>
+		<h3 style="margin-bottom: 8px; font-size: 1rem;">{tr('Custom Add-Ons')}</h3>
 		<div class="row mb-2">
 			<div class="col">
-				<input placeholder="Item name (e.g. Inside Fridge)" bind:value={customName} />
+				<input placeholder={tr('Item name (e.g. Inside Fridge)')} bind:value={customName} />
 			</div>
 			<div class="col" style="max-width: 120px;">
-				<input type="number" placeholder="Price" bind:value={customPrice} min="0" step="0.01" />
+				<input type="number" placeholder={tr('Price')} bind:value={customPrice} min="0" step="0.01" />
 			</div>
-			<button class="btn btn-primary btn-sm" onclick={addCustomItem}>+ Add</button>
+			<button class="btn btn-primary btn-sm" onclick={addCustomItem}>{tr('+ Add')}</button>
 		</div>
 
 		{#if customItems.length > 0}
@@ -573,17 +574,17 @@
 
 		<!-- Running Total -->
 		<div class="total-box mt-4">
-			<div class="total-label">Running Total</div>
+			<div class="total-label">{tr('Running Total')}</div>
 			<div class="total-amount">${grandTotal.toFixed(2)}</div>
 			<div class="total-label" style="margin-top: 4px;">
-				Base: ${baseTotal.toFixed(2)} + Areas: ${lineItemsTotal.toFixed(2)} + Add-ons: ${addonsTotal.toFixed(2)}
+				{tr('Base:')} ${baseTotal.toFixed(2)} + {tr('Areas:')} ${lineItemsTotal.toFixed(2)} + {tr('Add-ons:')} ${addonsTotal.toFixed(2)}
 			</div>
 		</div>
 
 		<div class="row mt-4" style="justify-content: flex-end; gap: 8px;">
-			<button class="btn btn-outline" onclick={confirmReset}>Reset</button>
+			<button class="btn btn-outline" onclick={confirmReset}>{tr('Reset')}</button>
 			<button class="btn btn-success" onclick={saveQuote} disabled={saving}>
-				{saving ? 'Saving...' : editingId ? '💾 Update Quote' : '💾 Save Quote'}
+				{saving ? tr('Saving...') : editingId ? tr('💾 Update Quote') : tr('💾 Save Quote')}
 			</button>
 		</div>
 	</div>

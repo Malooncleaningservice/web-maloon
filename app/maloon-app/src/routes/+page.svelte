@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr, locale, statusText } from '$lib/i18n';
 	import { page } from '$app/stores';
 
 	let stats = $derived($page.data.stats);
@@ -24,7 +25,7 @@
 	}
 
 	function formatDate(dateStr: string) {
-		return new Date(dateStr).toLocaleDateString('en-US', {
+		return new Date(dateStr).toLocaleDateString(locale(), {
 			month: 'short', day: 'numeric'
 		});
 	}
@@ -32,18 +33,18 @@
 	let firstName = $derived(
 		user?.displayName?.split(' ')[0] ||
 		user?.worker?.firstName ||
-		'Admin'
+		tr('Admin')
 	);
 </script>
 
 {#if user?.role === 'admin'}
 	<div style="margin-bottom: 20px;">
-		<h1 style="font-size: 1.4rem; margin-bottom: 4px;">Welcome back, {firstName}.</h1>
+		<h1 style="font-size: 1.4rem; margin-bottom: 4px;">{tr('Welcome back, {name}.', { name: firstName })}</h1>
 		<p class="text-secondary">
 			{#if (stats?.pendingJobs ?? 0) > 0}
-				You have <a href="/jobs?status=pending" style="color: var(--warning); font-weight: 600;">{stats?.pendingJobs} job{stats?.pendingJobs === 1 ? '' : 's'} needing attention</a>.
+				<a href="/jobs?status=pending" style="color: var(--warning); font-weight: 600;">{stats?.pendingJobs === 1 ? tr('You have 1 job needing attention.') : tr('You have {n} jobs needing attention.', { n: stats?.pendingJobs })}</a>
 			{:else}
-				Everything is up to date — no pending jobs.
+				{tr('Everything is up to date — no pending jobs.')}
 			{/if}
 		</p>
 	</div>
@@ -53,48 +54,48 @@
 		<div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;">
 			<a href="/jobs?status=in_progress" class="stat-segment">
 				<div class="stat-value" style="color: var(--primary);">{stats?.activeJobs ?? '—'}</div>
-				<div class="stat-label">Active Jobs</div>
+				<div class="stat-label">{tr('Active Jobs')}</div>
 			</a>
 			<a href="/jobs?status=pending" class="stat-segment">
 				<div class="stat-value" style="color: var(--warning);">{stats?.pendingJobs ?? '—'}</div>
-				<div class="stat-label">Pending</div>
+				<div class="stat-label">{tr('Pending')}</div>
 			</a>
 			<a href="/jobs?status=completed&date=today" class="stat-segment">
 				<div class="stat-value" style="color: var(--success);">{stats?.completedToday ?? '—'}</div>
-				<div class="stat-label">Completed Today</div>
+				<div class="stat-label">{tr('Completed Today')}</div>
 			</a>
 			<a href="/personnel?status=on_job" class="stat-segment">
 				<div class="stat-value">{stats?.workersOnJob ?? '—'}/{stats?.totalWorkers ?? '—'}</div>
-				<div class="stat-label">Workers Active</div>
+				<div class="stat-label">{tr('Workers Active')}</div>
 			</a>
 			<a href="/dispatch" class="stat-segment">
 				<div class="stat-value">{stats?.completionRate ?? '—'}%</div>
-				<div class="stat-label">Task Completion</div>
+				<div class="stat-label">{tr('Task Completion')}</div>
 			</a>
 		</div>
 	</div>
 
 	<!-- Quick Links -->
 	<div style="display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap;">
-		<a href="/quotes" class="btn btn-primary">+ New Quote</a>
-		<a href="/jobs" class="btn btn-primary">View All Jobs</a>
-		<a href="/clients" class="btn btn-outline">Clients</a>
-		<a href="/personnel" class="btn btn-outline">Personnel</a>
-		<a href="/dispatch" class="btn btn-outline">📅 Dispatch</a>
-		<a href="/line-items" class="btn btn-outline">🧾 Catalog</a>
+		<a href="/quotes" class="btn btn-primary">{tr('+ New Quote')}</a>
+		<a href="/jobs" class="btn btn-primary">{tr('View All Jobs')}</a>
+		<a href="/clients" class="btn btn-outline">{tr('Clients')}</a>
+		<a href="/personnel" class="btn btn-outline">{tr('Personnel')}</a>
+		<a href="/dispatch" class="btn btn-outline">{tr('📅 Dispatch')}</a>
+		<a href="/line-items" class="btn btn-outline">{tr('🧾 Catalog')}</a>
 	</div>
 
 	<!-- Today's Jobs / Upcoming Jobs -->
 	<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
 		<div class="card">
-			<h3 style="font-size: 1rem; margin-bottom: 12px;">Today's Jobs</h3>
+			<h3 style="font-size: 1rem; margin-bottom: 12px;">{tr("Today's Jobs")}</h3>
 			{#if stats?.todayJobs?.length}
 				{#each stats.todayJobs as job}
 					<a href="/jobs/{job.id}" class="dash-row" style="border-left: 3px solid {statusEdge(job.status)};">
 						<div style="display: flex; justify-content: space-between; align-items: center;">
 							<div>
 								<span style="font-weight: 500;">{job.clientName}</span>
-								<span class="badge {statusBadge(job.status)}" style="margin-left: 8px;">{job.status.replace('_', ' ')}</span>
+								<span class="badge {statusBadge(job.status)}" style="margin-left: 8px;">{statusText(job.status)}</span>
 							</div>
 							<div class="text-secondary" style="font-size: 0.85rem;">
 								{#if job.assignments?.length}
@@ -106,17 +107,17 @@
 				{/each}
 			{:else}
 				<div class="empty-state">
-					<p class="text-secondary">Nothing scheduled today.</p>
+					<p class="text-secondary">{tr('Nothing scheduled today.')}</p>
 					<div style="display: flex; gap: 8px; margin-top: 8px;">
-						<a href="/jobs" class="btn btn-outline btn-sm" style="text-decoration: none;">View All Jobs</a>
-						<a href="/dispatch" class="btn btn-outline btn-sm" style="text-decoration: none;">📅 Open Dispatch</a>
+						<a href="/jobs" class="btn btn-outline btn-sm" style="text-decoration: none;">{tr('View All Jobs')}</a>
+						<a href="/dispatch" class="btn btn-outline btn-sm" style="text-decoration: none;">{tr('📅 Open Dispatch')}</a>
 					</div>
 				</div>
 			{/if}
 		</div>
 
 		<div class="card">
-			<h3 style="font-size: 1rem; margin-bottom: 12px;">Upcoming Jobs</h3>
+			<h3 style="font-size: 1rem; margin-bottom: 12px;">{tr('Upcoming Jobs')}</h3>
 			{#if stats?.upcomingJobs?.length}
 				{#each stats.upcomingJobs as job}
 					<a href="/jobs/{job.id}" class="dash-row" style="border-left: 3px solid {statusEdge(job.status)};">
@@ -127,14 +128,14 @@
 									{#if job.scheduledDate}📅 {formatDate(job.scheduledDate)}{/if}
 								</span>
 							</div>
-							<span class="badge {statusBadge(job.status)}">{job.status.replace('_', ' ')}</span>
+							<span class="badge {statusBadge(job.status)}">{statusText(job.status)}</span>
 						</div>
 					</a>
 				{/each}
 			{:else}
 				<div class="empty-state">
-					<p class="text-secondary">No upcoming jobs.</p>
-					<a href="/quotes" class="btn btn-outline btn-sm" style="text-decoration: none; margin-top: 8px;">+ Create a Quote</a>
+					<p class="text-secondary">{tr('No upcoming jobs.')}</p>
+					<a href="/quotes" class="btn btn-outline btn-sm" style="text-decoration: none; margin-top: 8px;">{tr('+ Create a Quote')}</a>
 				</div>
 			{/if}
 		</div>

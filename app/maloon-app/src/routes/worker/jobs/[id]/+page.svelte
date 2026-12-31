@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr, locale, statusText } from '$lib/i18n';
 	import { page } from '$app/stores';
 	import { onMount } from 'svelte';
 	import PhotoViewer, { type PhotoView } from '$lib/components/PhotoViewer.svelte';
@@ -153,9 +154,9 @@
 		try {
 			position = await getCurrentPosition();
 		} catch (e) {
-			const msg = e instanceof Error ? e.message : 'Could not get your location.';
+			const msg = e instanceof Error ? e.message : tr('Could not get your location.');
 			photoErrorForTask = { ...photoErrorForTask, [taskId]: msg };
-			if (msg.includes('denied') || msg.includes('permission')) locationStatus = 'denied';
+			if (msg === tr('Location permission was denied. Photos can only be taken with location enabled. Please allow location in your browser settings and try again.')) locationStatus = 'denied';
 			return;
 		} finally {
 			locatingForTask = null;
@@ -183,7 +184,7 @@
 					const parsed = JSON.parse(serverMsg);
 					serverMsg = parsed.error || serverMsg;
 				} catch { /* keep raw text */ }
-				photoErrorForTask = { ...photoErrorForTask, [taskId]: serverMsg || 'Upload failed.' };
+				photoErrorForTask = { ...photoErrorForTask, [taskId]: serverMsg || tr('Upload failed.') };
 				return;
 			}
 			locationStatus = 'granted';
@@ -201,7 +202,7 @@
 			console.error('Photo upload failed', e);
 			photoErrorForTask = {
 				...photoErrorForTask,
-				[taskId]: 'Network error — check your connection and try again.',
+				[taskId]: tr('Network error — check your connection and try again.'),
 			};
 		} finally {
 			uploadingPhotoForTask = null;
@@ -214,14 +215,14 @@
 		return new Promise((resolve, reject) => {
 			if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
 				locationStatus = 'unavailable';
-				reject(new Error('Location is unavailable on this device. Photos require location permission.'));
+				reject(new Error(tr('Location is unavailable on this device. Photos require location permission.')));
 				return;
 			}
 			const startedAt = new Date().toISOString();
 			navigator.geolocation.getCurrentPosition(
 				(pos) => {
 					if (pos.coords.latitude == null || pos.coords.longitude == null) {
-						reject(new Error('Could not get your location. Please try again.'));
+						reject(new Error(tr('Could not get your location. Please try again.')));
 						return;
 					}
 					// Prefer the GPS fix timestamp (more accurate to the photo moment)
@@ -237,13 +238,13 @@
 				(err) => {
 					if (err.code === err.PERMISSION_DENIED) {
 						locationStatus = 'denied';
-						reject(new Error('Location permission was denied. Photos can only be taken with location enabled. Please allow location in your browser settings and try again.'));
+						reject(new Error(tr('Location permission was denied. Photos can only be taken with location enabled. Please allow location in your browser settings and try again.')));
 					} else if (err.code === err.POSITION_UNAVAILABLE) {
-						reject(new Error('Your location is unavailable right now. Try moving to an open area and retry.'));
+						reject(new Error(tr('Your location is unavailable right now. Try moving to an open area and retry.')));
 					} else if (err.code === err.TIMEOUT) {
-						reject(new Error('Took too long to get your location. Try again.'));
+						reject(new Error(tr('Took too long to get your location. Try again.')));
 					} else {
-						reject(new Error('Could not get your location: ' + (err.message || 'unknown error')));
+						reject(new Error(tr('Could not get your location: {reason}', { reason: err.message || tr('unknown error') })));
 					}
 				},
 				{ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
@@ -295,14 +296,14 @@
 			if (locationStatus === 'denied') {
 				photoErrorForTask = {
 					...photoErrorForTask,
-					[task.id]: 'Location permission was denied. Photos require location access — enable it in your browser settings and retry.'
+					[task.id]: tr('Location permission was denied. Photos require location access — enable it in your browser settings and retry.')
 				};
 				return;
 			}
 			if (locationStatus === 'unavailable') {
 				photoErrorForTask = {
 					...photoErrorForTask,
-					[task.id]: 'This device does not support location. Photos can only be taken on a location-enabled device.'
+					[task.id]: tr('This device does not support location. Photos can only be taken on a location-enabled device.')
 				};
 				return;
 			}
@@ -343,10 +344,10 @@
 				job = { ...job, status };
 			} else {
 				const data = await res.json().catch(() => ({}));
-				statusError = data.error || 'Failed to update job status.';
+				statusError = data.error || tr('Failed to update job status.');
 			}
 		} catch {
-			statusError = 'Network error.';
+			statusError = tr('Network error.');
 		} finally {
 			updatingStatus = false;
 		}
@@ -367,8 +368,8 @@
 		const remaining = p.total - p.done;
 		const photos = missingPhotoCount();
 		const parts: string[] = [];
-		if (remaining > 0) parts.push(`${remaining} task${remaining !== 1 ? 's' : ''} left`);
-		if (photos > 0) parts.push(`${photos} required photo${photos !== 1 ? 's' : ''} missing`);
+		if (remaining > 0) parts.push(remaining === 1 ? tr('1 task left') : tr('{n} tasks left', { n: remaining }));
+		if (photos > 0) parts.push(photos === 1 ? tr('1 required photo missing') : tr('{n} required photos missing', { n: photos }));
 		return parts.join(' · ');
 	}
 </script>
@@ -382,18 +383,18 @@
 
 {#if loading}
 	<div class="card" style="text-align: center; padding: 40px;">
-		<p class="text-secondary">Loading job...</p>
+		<p class="text-secondary">{tr('Loading job...')}</p>
 	</div>
 {:else if job}
 	{@const p = progress()}
 	<div class="job-sticky-header">
 		<div style="display: flex; align-items: center; gap: 10px;">
-			<a href="/worker/jobs" aria-label="Back to jobs" style="color: var(--primary); text-decoration: none; font-size: 1.3rem; line-height: 1; padding: 4px 8px 4px 0;">←</a>
+			<a href="/worker/jobs" aria-label={tr('Back to jobs')} style="color: var(--primary); text-decoration: none; font-size: 1.3rem; line-height: 1; padding: 4px 8px 4px 0;">←</a>
 			<div style="flex: 1; min-width: 0;">
 				<h2 style="font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{job.clientName}</h2>
 			</div>
 			<span class="badge badge-status-{job.status}">
-				{job.status.replace('_', ' ').toUpperCase()}
+				{statusText(job.status).toUpperCase()}
 			</span>
 		</div>
 		{#if p.total > 0}
@@ -409,30 +410,30 @@
 	<div style="margin-bottom: 16px;">
 		<a href={mapsUrl(job.address)} target="_blank" rel="noopener" class="address-link">📍 {job.address}</a>
 		{#if job.scheduledDate}
-			<p class="text-secondary" style="margin-top: 2px;">📅 {new Date(job.scheduledDate).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</p>
+			<p class="text-secondary" style="margin-top: 2px;">📅 {new Date(job.scheduledDate).toLocaleDateString(locale(), { weekday: 'long', month: 'short', day: 'numeric' })}</p>
 		{/if}
 	</div>
 
 	{#if locationStatus === 'denied' || locationStatus === 'unavailable'}
 		<div class="loc-banner warn">
 			{#if locationStatus === 'denied'}
-				<strong>📍 Location permission needed.</strong>
-				Photos can only be taken with location enabled. Tap your browser's address bar → Site settings → Location → Allow, then reload this page.
+				<strong>{tr('📍 Location permission needed.')}</strong>
+				{tr("Photos can only be taken with location enabled. Tap your browser's address bar → Site settings → Location → Allow, then reload this page.")}
 			{:else}
-				<strong>📍 Location unavailable.</strong>
-				This device doesn't support location. Photos must be taken from a location-enabled phone or tablet.
+				<strong>{tr('📍 Location unavailable.')}</strong>
+				{tr("This device doesn't support location. Photos must be taken from a location-enabled phone or tablet.")}
 			{/if}
 		</div>
 	{:else if locationStatus === 'unknown' && jobHasPhotoTasks(job)}
 		<div class="loc-banner info">
-			<strong>📍 Location required for photos.</strong>
-			When you take a photo, we'll ask for your location to verify you're at the job site.
+			<strong>{tr('📍 Location required for photos.')}</strong>
+			{tr("When you take a photo, we'll ask for your location to verify you're at the job site.")}
 		</div>
 	{/if}
 
 	{#if job.notes}
 		<div class="card card-tint-warn">
-			<strong>📝 Notes:</strong> {job.notes}
+			<strong>{tr('📝 Notes:')}</strong> {job.notes}
 		</div>
 	{/if}
 
@@ -444,14 +445,14 @@
 
 	{#if job.status === 'pending'}
 		<button class="btn btn-primary btn-block" style="margin-bottom: 16px;" onclick={() => updateStatus('in_progress')} disabled={updatingStatus}>
-			{updatingStatus ? 'Starting...' : '▶ Start Job'}
+			{updatingStatus ? tr('Starting...') : tr('▶ Start Job')}
 		</button>
 	{/if}
 
 	<!-- Start-With Tasks (prep) -->
 	{#if job.startWithTasks?.length}
 		<div class="card card-tint-info">
-			<h3 style="font-size: 1rem; margin-bottom: 4px;">🔑 Before You Start</h3>
+			<h3 style="font-size: 1rem; margin-bottom: 4px;">{tr('🔑 Before You Start')}</h3>
 			{#each job.startWithTasks as swt}
 				<button class="wtask-row" onclick={() => toggleStartWith(swt.id, !swt.completed)}>
 					<span class="wcheck" class:done={swt.completed}>{swt.completed ? '✓' : ''}</span>
@@ -485,13 +486,13 @@
 						<span style="flex: 1;">
 							<span class="wtask-desc" class:done={task.completed} style="display: block;">{task.description}</span>
 							{#if locatingForTask === task.id}
-								<span class="wtask-meta">📡 Getting your location…</span>
+								<span class="wtask-meta">{tr('📡 Getting your location…')}</span>
 							{:else if uploadingPhotoForTask === task.id}
-								<span class="wtask-meta">Uploading photo…</span>
+								<span class="wtask-meta">{tr('Uploading photo…')}</span>
 							{:else if needsPhoto}
-								<span class="wtask-meta required">📸 Photo required — tap to take one</span>
+								<span class="wtask-meta required">{tr('📸 Photo required — tap to take one')}</span>
 							{:else if task.requiredPhoto}
-								<span class="wtask-meta">📸 Photo added</span>
+								<span class="wtask-meta">{tr('📸 Photo added')}</span>
 							{/if}
 							{#if task.comment}
 								<span class="wtask-meta" style="display: block;">💬 {task.comment}</span>
@@ -501,27 +502,27 @@
 					{#if photoErrorForTask[task.id]}
 						<div class="photo-error">
 							<span>⚠ {photoErrorForTask[task.id]}</span>
-							<button class="photo-error-retry" onclick={() => openCamera(task.id)} disabled={isBusy}>Retry</button>
+							<button class="photo-error-retry" onclick={() => openCamera(task.id)} disabled={isBusy}>{tr('Retry')}</button>
 						</div>
 					{/if}
 					<input id="photo-input-{task.id}" type="file" accept="image/*" capture="environment" style="display: none;" onchange={(e) => handlePhotoFile(task.id, e)} disabled={isBusy} />
 					<div class="photo-thumbs">
 						{#each task.photos || [] as photo}
 							<div class="photo-thumb-wrap">
-								<button style="padding: 0; border: none; background: none; cursor: pointer;" onclick={() => viewingPhoto = photo} aria-label="View task photo">
+								<button style="padding: 0; border: none; background: none; cursor: pointer;" onclick={() => viewingPhoto = photo} aria-label={tr('View task photo')}>
 									<!-- svelte-ignore a11y_img_redundant_alt -->
-									<img src={photo.url} alt="Task photo" />
+									<img src={photo.url} alt={tr('Task photo')} />
 								</button>
 								{#if photo.photoTakenAt || photo.takenAt}
 									<span class="photo-time-chip">
-										🕒 {new Date(photo.photoTakenAt || photo.takenAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+										🕒 {new Date(photo.photoTakenAt || photo.takenAt).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })}
 									</span>
 								{/if}
 							</div>
 						{/each}
 						<button class="add-photo-btn" onclick={() => openCamera(task.id)} disabled={uploadingPhotoForTask === task.id}>
 							<span class="icon">📸</span>
-							<span>{uploadingPhotoForTask === task.id ? '...' : (task.photos?.length ? 'Add' : 'Photo')}</span>
+							<span>{uploadingPhotoForTask === task.id ? '...' : (task.photos?.length ? tr('Add') : tr('Photo'))}</span>
 						</button>
 					</div>
 					{/each}
@@ -530,7 +531,7 @@
 		{/each}
 	{:else}
 		<div class="card" style="text-align: center; padding: 40px;">
-			<p class="text-secondary">No tasks defined for this job yet.</p>
+			<p class="text-secondary">{tr('No tasks defined for this job yet.')}</p>
 		</div>
 	{/if}
 
@@ -540,16 +541,16 @@
 				<p class="text-secondary" style="text-align: center; margin-bottom: 8px;">{blockingSummary()}</p>
 			{/if}
 			<button class="btn btn-success btn-block" onclick={() => updateStatus('completed')} disabled={updatingStatus || !canFinish()}>
-				{updatingStatus ? 'Finishing...' : '✓ Finish Job'}
+				{updatingStatus ? tr('Finishing...') : tr('✓ Finish Job')}
 			</button>
 		</div>
 	{:else if job.status === 'completed'}
 		<div class="card card-tint-success" style="text-align: center; margin-top: 20px;">
-			<strong style="color: var(--success);">✓ Job completed — nice work!</strong>
+			<strong style="color: var(--success);">{tr('✓ Job completed — nice work!')}</strong>
 		</div>
 	{/if}
 {:else}
 	<div class="card" style="text-align: center; padding: 40px;">
-		<p class="text-secondary">Job not found.</p>
+		<p class="text-secondary">{tr('Job not found.')}</p>
 	</div>
 {/if}

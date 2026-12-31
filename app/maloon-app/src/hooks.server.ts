@@ -1,4 +1,6 @@
 import { validateSession } from '$lib/auth';
+import { translateResponse } from '$lib/i18n/server';
+import { LANG_COOKIE, pickLang } from '$lib/i18n/translate';
 import { isIntegrationPath } from '$lib/integration-auth';
 import { redirect, type Handle, type HandleServerError } from '@sveltejs/kit';
 
@@ -74,6 +76,23 @@ function isMalformed(pathname: string): boolean {
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
+	const lang = pickLang(event.cookies.get(LANG_COOKIE), event.request.headers.get('accept-language'));
+	event.locals.lang = lang;
+	const response = await guard({
+		event,
+		resolve: e => resolve(e, { transformPageChunk: ({ html }) => html.replace('%indigo.lang%', lang) }),
+	});
+
+	// Ada reads English. Only failed requests and saves carry messages, so large
+	// lists aren't read a second time.
+	const { pathname } = event.url;
+	const hasMessage = response.status >= 400 || event.request.method !== 'GET';
+	return pathname.startsWith('/api/') && !isIntegrationPath(pathname) && hasMessage
+		? translateResponse(lang, response)
+		: response;
+};
+
+const guard: Handle = async ({ event, resolve }) => {
 	const { cookies, url } = event;
 
 	// SvelteKit doesn't catch redirects or errors thrown by this hook when the

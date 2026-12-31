@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr, locale, statusText } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { confirmAction } from '$lib/stores/confirm.svelte';
@@ -73,10 +74,10 @@
 				summary = data.summary;
 				days = data.days ?? null;
 			} else {
-				error = 'Failed to load dispatch data';
+				error = tr('Failed to load dispatch data');
 			}
 		} catch {
-			error = 'Could not connect to server';
+			error = tr('Could not connect to server');
 		} finally {
 			loading = false;
 		}
@@ -115,17 +116,17 @@
 
 	function formatTime(d: string | null) {
 		if (!d) return '';
-		return new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+		return new Date(d).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
 	}
 
 	function formatDateLabel(dateStr: string) {
-		return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', {
+		return new Date(dateStr + 'T00:00:00').toLocaleDateString(locale(), {
 			weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
 		});
 	}
 
 	function formatCurrency(n: number) {
-		return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+		return '$' + n.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 	}
 
 	function unassignedForJob(job: Job) {
@@ -169,7 +170,7 @@
 			});
 			if (res.status === 409) {
 				const data = await res.json();
-				toast.error(data.error || 'Assignment conflict');
+				toast.error(data.error || tr('Assignment conflict'));
 				jobs = prevJobs;
 				return;
 			}
@@ -179,7 +180,7 @@
 			await loadDispatch();
 		} catch (e) {
 			console.error(e);
-			toast.error('Failed to assign worker.');
+			toast.error(tr('Failed to assign worker.'));
 			jobs = prevJobs;
 		} finally {
 			assigning[jobId] = false;
@@ -212,17 +213,17 @@
 	async function changeJobStatus(jobId: string, newStatus: string) {
 		if (newStatus === 'cancelled') {
 			const ok = await confirmAction({
-				title: 'Cancel this job?',
-				description: 'The assigned worker(s) will no longer see this job on their schedule.',
-				confirmText: 'Cancel Job',
+				title: tr('Cancel this job?'),
+				description: tr('The assigned worker(s) will no longer see this job on their schedule.'),
+				confirmText: tr('Cancel Job'),
 				danger: true
 			});
 			if (!ok) return;
 		}
 		if (newStatus === 'completed') {
 			const ok = await confirmAction({
-				title: 'Mark this job as completed?',
-				confirmText: 'Mark Completed'
+				title: tr('Mark this job as completed?'),
+				confirmText: tr('Mark Completed')
 			});
 			if (!ok) return;
 		}
@@ -239,7 +240,7 @@
 			});
 			if (res.status === 400) {
 				const data = await res.json();
-				toast.error(data.error || 'Cannot change status');
+				toast.error(data.error || tr('Cannot change status'));
 				jobs = prevJobs;
 				return;
 			}
@@ -254,36 +255,36 @@
 	}
 
 	function workerAvailabilityForDay(w: Worker) {
-		return w.availability.map(a => `${a.startTime}–${a.endTime}`).join(', ') || 'No availability set';
+		return w.availability.map(a => `${a.startTime}–${a.endTime}`).join(', ') || tr('No availability set');
 	}
 </script>
 
 <!-- ── Header ─────────────────────────────────────────────────────────────── -->
 <div class="dispatch-header">
-	<h2 style="font-size: 1.3rem;">Dispatch</h2>
+	<h2 style="font-size: 1.3rem;">{tr('Dispatch')}</h2>
 	<div class="dispatch-controls">
 		<div class="view-toggle">
-			<button class="view-toggle-btn" class:active={view === 'day'} onclick={() => switchView('day')}>Day</button>
-			<button class="view-toggle-btn" class:active={view === 'week'} onclick={() => switchView('week')}>Week</button>
+			<button class="view-toggle-btn" class:active={view === 'day'} onclick={() => switchView('day')}>{tr('Day')}</button>
+			<button class="view-toggle-btn" class:active={view === 'week'} onclick={() => switchView('week')}>{tr('Week')}</button>
 		</div>
 
 		{#if view === 'day'}
-			<button class="btn btn-outline btn-sm" onclick={() => changeDate(-1)}>← Prev</button>
+			<button class="btn btn-outline btn-sm" onclick={() => changeDate(-1)}>{tr('← Prev')}</button>
 			<input type="date" bind:value={selectedDate} onchange={loadDispatch} style="max-width: 160px;" />
-			<button class="btn btn-outline btn-sm" onclick={() => changeDate(1)}>Next →</button>
+			<button class="btn btn-outline btn-sm" onclick={() => changeDate(1)}>{tr('Next →')}</button>
 		{:else}
-			<button class="btn btn-outline btn-sm" onclick={() => changeWeek(-1)}>← Prev Week</button>
+			<button class="btn btn-outline btn-sm" onclick={() => changeWeek(-1)}>{tr('← Prev Week')}</button>
 			<input type="date" bind:value={weekStart} onchange={loadDispatch} style="max-width: 160px;" />
-			<button class="btn btn-outline btn-sm" onclick={() => changeWeek(1)}>Next Week →</button>
+			<button class="btn btn-outline btn-sm" onclick={() => changeWeek(1)}>{tr('Next Week →')}</button>
 		{/if}
-		<button class="btn btn-outline btn-sm" onclick={() => { selectedDate = toDay(new Date()); weekStart = getMonday(new Date()); loadDispatch(); }}>Today</button>
+		<button class="btn btn-outline btn-sm" onclick={() => { selectedDate = toDay(new Date()); weekStart = getMonday(new Date()); loadDispatch(); }}>{tr('Today')}</button>
 
 		<select bind:value={statusFilter} onchange={onFilterChange} style="max-width: 140px;">
-			<option value="all">All Status</option>
-			<option value="pending">Pending</option>
-			<option value="in_progress">In Progress</option>
-			<option value="completed">Completed</option>
-			<option value="unassigned">Unassigned</option>
+			<option value="all">{tr('All Status')}</option>
+			<option value="pending">{tr('Pending')}</option>
+			<option value="in_progress">{tr('In Progress')}</option>
+			<option value="completed">{tr('Completed')}</option>
+			<option value="unassigned">{tr('Unassigned')}</option>
 		</select>
 	</div>
 </div>
@@ -299,27 +300,27 @@
 	<div class="summary-bar">
 		<div class="card summary-card">
 			<div class="summary-value">{summary.totalJobs}</div>
-			<div class="text-secondary summary-label">Total</div>
+			<div class="text-secondary summary-label">{tr('Total')}</div>
 		</div>
 		<div class="card summary-card">
 			<div class="summary-value" style="color: var(--warning);">{summary.pendingCount}</div>
-			<div class="text-secondary summary-label">Pending</div>
+			<div class="text-secondary summary-label">{tr('Pending')}</div>
 		</div>
 		<div class="card summary-card">
 			<div class="summary-value" style="color: var(--primary);">{summary.inProgressCount}</div>
-			<div class="text-secondary summary-label">Active</div>
+			<div class="text-secondary summary-label">{tr('Active')}</div>
 		</div>
 		<div class="card summary-card">
 			<div class="summary-value" style="color: var(--success);">{summary.completedCount}</div>
-			<div class="text-secondary summary-label">Done</div>
+			<div class="text-secondary summary-label">{tr('Done')}</div>
 		</div>
 		<div class="card summary-card">
 			<div class="summary-value" style="color: var(--primary);">{summary.unassignedCount}</div>
-			<div class="text-secondary summary-label">Unassigned</div>
+			<div class="text-secondary summary-label">{tr('Unassigned')}</div>
 		</div>
 		<div class="card summary-card">
 			<div class="summary-value" style="color: var(--success);">{formatCurrency(summary.estimatedRevenue)}</div>
-			<div class="text-secondary summary-label">Revenue</div>
+			<div class="text-secondary summary-label">{tr('Revenue')}</div>
 		</div>
 	</div>
 {/if}
@@ -328,14 +329,14 @@
 {#if error}
 	<div class="card" style="border-left: 3px solid var(--danger); margin-bottom: 16px;">
 		<p style="color: var(--danger); font-weight: 600;">{error}</p>
-		<button class="btn btn-outline btn-sm" style="margin-top: 4px;" onclick={loadDispatch}>Retry</button>
+		<button class="btn btn-outline btn-sm" style="margin-top: 4px;" onclick={loadDispatch}>{tr('Retry')}</button>
 	</div>
 {/if}
 
 <!-- ── Loading ────────────────────────────────────────────────────────────── -->
 {#if loading}
 	<div class="card" style="text-align: center; padding: 40px;">
-		<p class="text-secondary">Loading...</p>
+		<p class="text-secondary">{tr('Loading...')}</p>
 	</div>
 {:else if view === 'week' && days}
 	<!-- ── Week View ────────────────────────────────────────────────────────── -->
@@ -343,7 +344,7 @@
 		{#each days as day}
 			<div class="card week-day-card">
 				<div class="week-day-header">
-					{day.label}
+					{new Date(day.date + 'T00:00:00').toLocaleDateString(locale(), { weekday: 'short', month: 'numeric', day: 'numeric' })}
 				</div>
 				{#if day.jobs.length === 0}
 					<p class="text-secondary" style="font-size: 0.7rem; text-align: center; padding-top: 12px;">—</p>
@@ -359,7 +360,7 @@
 								{#if job.assignments?.length}
 									{job.assignments.map((a: any) => `${a.worker?.firstName} ${a.worker?.lastName?.[0] || ''}`).join(', ')}
 								{:else}
-									<span style="color: var(--danger);">unassigned</span>
+									<span style="color: var(--danger);">{tr('unassigned')}</span>
 								{/if}
 							</div>
 						</a>
@@ -371,13 +372,13 @@
 
 	<!-- ── Worker Panel (week view) ──────────────────────────────────────────── -->
 	<div style="margin-top: 16px;">
-		<h3 style="font-size: 1rem; margin-bottom: 8px;">Worker Assignments This Week</h3>
+		<h3 style="font-size: 1rem; margin-bottom: 8px;">{tr('Worker Assignments This Week')}</h3>
 		<div class="worker-panel-grid">
 			{#each workers as w}
 				<div class="card" style="padding: 10px;">
 					<div style="font-weight: 600; font-size: 0.85rem; margin-bottom: 4px;">{w.firstName} {w.lastName}</div>
 					{#if w.assignments.length === 0}
-						<p class="text-secondary" style="font-size: 0.7rem;">No jobs this week</p>
+						<p class="text-secondary" style="font-size: 0.7rem;">{tr('No jobs this week')}</p>
 					{:else}
 						{#each w.assignments.sort((a: any, b: any) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime()) as a}
 							<div style="font-size: 0.72rem; padding: 2px 0; display: flex; justify-content: space-between;">
@@ -392,8 +393,8 @@
 	</div>
 {:else if view === 'day' && jobs.length === 0}
 	<div class="card" style="text-align: center; padding: 40px;">
-		<p class="text-secondary mb-4">No jobs scheduled for this day.</p>
-		<a href="/jobs" class="btn btn-primary">+ Create a Job</a>
+		<p class="text-secondary mb-4">{tr('No jobs scheduled for this day.')}</p>
+		<a href="/jobs" class="btn btn-primary">{tr('+ Create a Job')}</a>
 	</div>
 {:else if view === 'day'}
 	<!-- ── Day View Layout ──────────────────────────────────────────────────── -->
@@ -411,7 +412,7 @@
 								<a href="/jobs/{job.id}" style="font-weight: 600; font-size: 1rem; color: var(--primary); text-decoration: none;">
 									{job.clientName}
 								</a>
-								<span class="badge {statusBadgeClass(job.status)}">{job.status.replace('_', ' ')}</span>
+								<span class="badge {statusBadgeClass(job.status)}">{statusText(job.status)}</span>
 								<span style="font-weight: 600; font-size: 0.85rem; color: var(--success);">{formatCurrency(job.total)}</span>
 							</div>
 							<p class="text-secondary" style="font-size: 0.85rem;">{job.address}</p>
@@ -428,10 +429,10 @@
 										👷 {job.assignments.map((a: any) => a.worker?.firstName).join(', ')}
 									</span>
 								{:else}
-									<span class="badge badge-pending" style="font-size: 0.7rem;">Unassigned</span>
+									<span class="badge badge-pending" style="font-size: 0.7rem;">{tr('Unassigned')}</span>
 								{/if}
 								<button class="btn btn-outline btn-sm manage-btn" onclick={() => toggleExpand(job.id)}>
-									{expandedJobs[job.id] ? 'Close' : 'Manage'}
+									{expandedJobs[job.id] ? tr('Close') : tr('Manage')}
 								</button>
 							</div>
 
@@ -452,7 +453,7 @@
 												</div>
 											{/each}
 										{:else}
-											<span class="text-secondary" style="font-size: 0.82rem;">No workers assigned</span>
+											<span class="text-secondary" style="font-size: 0.82rem;">{tr('No workers assigned')}</span>
 										{/if}
 									</div>
 
@@ -463,19 +464,19 @@
 												bind:value={assignWorker[job.id]}
 												style="font-size: 0.78rem; padding: 3px 6px; min-width: 120px;"
 											>
-												<option value="">+ Assign...</option>
+												<option value="">{tr('+ Assign...')}</option>
 												{#each unassignedForJob(job) as w}
 													<option value={w.id}>{w.firstName} {w.lastName}</option>
 												{/each}
 											</select>
-											<input type="time" bind:value={assignTime[job.id]} style="font-size: 0.75rem; padding: 3px 6px; width: 100px;" placeholder="Time" />
+											<input type="time" bind:value={assignTime[job.id]} style="font-size: 0.75rem; padding: 3px 6px; width: 100px;" placeholder={tr('Time')} />
 											<button
 												class="btn btn-primary btn-sm"
 												style="font-size: 0.72rem; padding: 3px 8px;"
 												onclick={() => assignWorkerToJob(job.id)}
 												disabled={assigning[job.id] || !assignWorker[job.id]}
 											>
-												{assigning[job.id] ? '...' : 'Go'}
+												{assigning[job.id] ? '...' : tr('Go')}
 											</button>
 										</div>
 									{/if}
@@ -485,24 +486,24 @@
 										{#if job.status === 'pending'}
 											<button class="btn btn-primary btn-sm" style="font-size: 0.7rem; padding: 3px 8px;"
 												onclick={() => changeJobStatus(job.id, 'in_progress')}
-												disabled={statusChanging[job.id]}>▶ Start</button>
+												disabled={statusChanging[job.id]}>{tr('▶ Start')}</button>
 											<button class="btn btn-danger btn-sm" style="font-size: 0.7rem; padding: 3px 8px;"
 												onclick={() => changeJobStatus(job.id, 'cancelled')}
-												disabled={statusChanging[job.id]}>✕ Cancel</button>
+												disabled={statusChanging[job.id]}>{tr('✕ Cancel')}</button>
 										{:else if job.status === 'in_progress'}
 											<button class="btn btn-success btn-sm" style="font-size: 0.7rem; padding: 3px 8px;"
 												onclick={() => changeJobStatus(job.id, 'completed')}
-												disabled={statusChanging[job.id]}>✓ Complete</button>
+												disabled={statusChanging[job.id]}>{tr('✓ Complete')}</button>
 											<button class="btn btn-danger btn-sm" style="font-size: 0.7rem; padding: 3px 8px;"
 												onclick={() => changeJobStatus(job.id, 'cancelled')}
-												disabled={statusChanging[job.id]}>✕ Cancel</button>
+												disabled={statusChanging[job.id]}>{tr('✕ Cancel')}</button>
 										{:else if job.status === 'cancelled'}
 											<button class="btn btn-outline btn-sm" style="font-size: 0.7rem; padding: 3px 8px;"
 												onclick={() => changeJobStatus(job.id, 'pending')}
-												disabled={statusChanging[job.id]}>↩ Reopen</button>
+												disabled={statusChanging[job.id]}>{tr('↩ Reopen')}</button>
 										{/if}
 										{#if statusChanging[job.id]}
-											<span style="font-size: 0.7rem;">updating...</span>
+											<span style="font-size: 0.7rem;">{tr('updating...')}</span>
 										{/if}
 									</div>
 								</div>
@@ -516,18 +517,18 @@
 		<!-- Worker Panel Sidebar -->
 		<div class="worker-sidebar">
 			<div class="card" style="padding: 12px;">
-				<h3 style="font-size: 0.9rem; margin-bottom: 8px; font-weight: 600;">Workers</h3>
+				<h3 style="font-size: 0.9rem; margin-bottom: 8px; font-weight: 600;">{tr('Workers')}</h3>
 				{#each workers as w}
 					<div class="worker-sidebar-item">
 						<div style="font-weight: 600; font-size: 0.8rem; display: flex; justify-content: space-between;">
 							<span>{w.firstName} {w.lastName}</span>
-							<span style="font-size: 0.65rem; color: var(--text-secondary);">{w.assignments.length} job(s)</span>
+							<span style="font-size: 0.65rem; color: var(--text-secondary);">{tr('{n} job(s)', { n: w.assignments.length })}</span>
 						</div>
 						<div class="text-secondary" style="font-size: 0.65rem; margin-bottom: 4px;">
 							{workerAvailabilityForDay(w)}
 						</div>
 						{#if w.assignments.length === 0}
-							<p style="font-size: 0.68rem; color: var(--text-secondary); margin: 0; font-style: italic;">Available all day</p>
+							<p style="font-size: 0.68rem; color: var(--text-secondary); margin: 0; font-style: italic;">{tr('Available all day')}</p>
 						{:else}
 							{#each w.assignments.sort((a: any, b: any) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime()) as a}
 								<div style="font-size: 0.68rem; padding: 2px 0; display: flex; justify-content: space-between;">
@@ -539,7 +540,7 @@
 					</div>
 				{/each}
 				{#if workers.length === 0}
-					<p class="text-secondary" style="font-size: 0.75rem;">No active workers</p>
+					<p class="text-secondary" style="font-size: 0.75rem;">{tr('No active workers')}</p>
 				{/if}
 			</div>
 		</div>

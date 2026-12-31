@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr, locale } from '$lib/i18n';
 	import Modal from './Modal.svelte';
 
 	export interface PhotoView {
@@ -93,32 +94,32 @@
 			});
 			if (!res.ok) {
 				const data = await res.json().catch(() => ({}));
-				throw new Error(data.error || 'Failed to save comment.');
+				throw new Error(data.error || tr('Failed to save comment.'));
 			}
 			const updated = (await res.json()) as PhotoView;
 			comment = updated.comment ?? '';
 			editing = false;
 			onSaved?.(updated);
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Failed to save comment.';
+			error = e instanceof Error ? e.message : tr('Failed to save comment.');
 		} finally {
 			saving = false;
 		}
 	}
 </script>
 
-<Modal bind:open title="Photo" maxWidth="560px" onClose={onClose}>
+<Modal bind:open title={tr('Photo')} maxWidth="560px" onClose={onClose}>
 	{#if photo}
 		<!-- svelte-ignore a11y_img_redundant_alt -->
-		<img class="pv-img" src={photo.url} alt="Task photo" />
+		<img class="pv-img" src={photo.url} alt={tr('Task photo')} />
 
 		<div class="pv-details">
 			{#if takenTime()}
 				<div class="pv-row">
 					<span class="pv-icon">🕒</span>
 					<div>
-						<span class="pv-label">Taken</span>
-						<span class="pv-value">{takenTime()!.toLocaleString(undefined, {
+						<span class="pv-label">{tr('Taken')}</span>
+						<span class="pv-value">{takenTime()!.toLocaleString(locale(), {
 							weekday: 'short', year: 'numeric', month: 'short', day: 'numeric',
 							hour: 'numeric', minute: '2-digit'
 						})}</span>
@@ -130,7 +131,7 @@
 				<div class="pv-row">
 					<span class="pv-icon">👷</span>
 					<div>
-						<span class="pv-label">Taken by</span>
+						<span class="pv-label">{tr('Taken by')}</span>
 						<span class="pv-value">{photo.takenByName}</span>
 					</div>
 				</div>
@@ -140,7 +141,7 @@
 				<div class="pv-row">
 					<span class="pv-icon">📍</span>
 					<div style="min-width: 0;">
-						<span class="pv-label">Location</span>
+						<span class="pv-label">{tr('Location')}</span>
 						{#if photo.addressLine}
 							<span class="pv-value">{photo.addressLine}</span>
 						{/if}
@@ -148,10 +149,10 @@
 							<span class="pv-meta">GPS {formatCoords()}</span>
 						{/if}
 						{#if photo.locationAccuracy != null}
-							<span class="pv-meta">Accuracy ±{Math.round(photo.locationAccuracy)} m</span>
+							<span class="pv-meta">{tr('Accuracy ±{m} m', { m: Math.round(photo.locationAccuracy) })}</span>
 						{/if}
 						{#if mapsUrl()}
-							<a class="pv-map" href={mapsUrl()!} target="_blank" rel="noopener">Open in Maps ↗</a>
+							<a class="pv-map" href={mapsUrl()!} target="_blank" rel="noopener">{tr('Open in Maps ↗')}</a>
 						{/if}
 					</div>
 				</div>
@@ -159,25 +160,25 @@
 
 			<div class="pv-comment">
 				<div class="pv-comment-head">
-					<span class="pv-label">Comment</span>
+					<span class="pv-label">{tr('Comment')}</span>
 					{#if canEditComment && !editing}
-						<button class="pv-edit-btn" onclick={startEdit} disabled={saving}>✎ {photo.comment ? 'Edit' : 'Add'}</button>
+						<button class="pv-edit-btn" onclick={startEdit} disabled={saving}>✎ {photo.comment ? tr('Edit') : tr('Add')}</button>
 					{/if}
 				</div>
 				{#if editing}
 					<!-- svelte-ignore a11y_autofocus -->
-					<textarea class="pv-textarea" bind:value={comment} placeholder="Add a note about this photo…" autofocus></textarea>
+					<textarea class="pv-textarea" bind:value={comment} placeholder={tr('Add a note about this photo…')} autofocus></textarea>
 					{#if error}
 						<p class="pv-error">{error}</p>
 					{/if}
 					<div class="pv-comment-actions">
-						<button class="btn btn-primary btn-sm" onclick={save} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
-						<button class="btn btn-outline btn-sm" onclick={cancelEdit} disabled={saving}>Cancel</button>
+						<button class="btn btn-primary btn-sm" onclick={save} disabled={saving}>{saving ? tr('Saving…') : tr('Save')}</button>
+						<button class="btn btn-outline btn-sm" onclick={cancelEdit} disabled={saving}>{tr('Cancel')}</button>
 					</div>
 				{:else if photo.comment}
 					<p class="pv-comment-text">{photo.comment}</p>
 				{:else}
-					<p class="pv-comment-text pv-comment-empty">{canEditComment ? 'No comment added.' : 'No comment.'}</p>
+					<p class="pv-comment-text pv-comment-empty">{canEditComment ? tr('No comment added.') : tr('No comment.')}</p>
 				{/if}
 			</div>
 		</div>

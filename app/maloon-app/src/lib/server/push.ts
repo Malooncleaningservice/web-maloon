@@ -1,3 +1,4 @@
+import { pickLang, type Lang } from '$lib/i18n/translate';
 import { prisma } from '$lib/prisma';
 
 // ---------------------------------------------------------------------------
@@ -23,16 +24,22 @@ type Result = { status: 'ok' | 'error'; id?: string; details?: { error?: string 
 const BATCH = 100;
 const RECEIPT_DELAY_MS = 15 * 60 * 1000;
 
+/** Writes an alert in the language of the phone it goes to. */
+export type AlertText = (lang: Lang) => Alert;
+
 /** Call without waiting. It never throws, so a lost alert can't undo or slow down a change. */
-export async function sendAlert(app: PhoneApp, userIds: string[], alert: Alert): Promise<void> {
+export async function sendAlert(app: PhoneApp, userIds: string[], alert: AlertText): Promise<void> {
 	try {
 		if (userIds.length === 0) return;
-		const devices: { token: string }[] = await prisma.pushDevice.findMany({
+		const devices: { token: string; language: string }[] = await prisma.pushDevice.findMany({
 			where: { app, userId: { in: userIds } },
-			select: { token: true },
+			select: { token: true, language: true },
 		});
-		for (let i = 0; i < devices.length; i += BATCH) {
-			await sendBatch(devices.slice(i, i + BATCH).map(d => d.token), alert);
+		for (const lang of ['en', 'es'] as const) {
+			const tokens = devices.filter(d => pickLang(d.language, null) === lang).map(d => d.token);
+			for (let i = 0; i < tokens.length; i += BATCH) {
+				await sendBatch(tokens.slice(i, i + BATCH), alert(lang));
+			}
 		}
 	} catch (err) {
 		console.error('[push] not sent:', err instanceof Error ? err.message : err);

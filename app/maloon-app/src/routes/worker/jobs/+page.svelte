@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr, locale, statusText } from '$lib/i18n';
 	import { onMount } from 'svelte';
 
 	type Job = {
@@ -61,9 +62,9 @@
 	function formatDate(iso: string | null): string {
 		if (!iso) return '';
 		const d = new Date(iso);
-		const dateStr = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+		const dateStr = d.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' });
 		const hasTime = d.getHours() !== 0 || d.getMinutes() !== 0;
-		return hasTime ? `${dateStr} · ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}` : dateStr;
+		return hasTime ? `${dateStr} · ${d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })}` : dateStr;
 	}
 
 	let activeJobs = $derived(jobs.filter((j) => j.status !== 'completed' && j.status !== 'cancelled').sort(byDateAsc));
@@ -78,7 +79,7 @@
 			<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
 				<h3 style="font-size: 1rem; flex: 1;">{job.clientName}</h3>
 				<span class="badge badge-status-{job.status}">
-					{job.status.replace('_', ' ').toUpperCase()}
+					{statusText(job.status).toUpperCase()}
 				</span>
 			</div>
 			<p class="text-secondary">{job.address}</p>
@@ -99,31 +100,31 @@
 	</a>
 {/snippet}
 
-<h2 style="margin-bottom: 16px;">Jobs</h2>
+<h2 style="margin-bottom: 16px;">{tr('Jobs')}</h2>
 
 <div class="wh-view-toggle">
-	<button class:active={view === 'active'} onclick={() => (view = 'active')}>Active</button>
-	<button class:active={view === 'history'} onclick={() => (view = 'history')}>History ({doneJobs.length})</button>
+	<button class:active={view === 'active'} onclick={() => (view = 'active')}>{tr('Active')}</button>
+	<button class:active={view === 'history'} onclick={() => (view = 'history')}>{tr('History')} ({doneJobs.length})</button>
 </div>
 
 {#if loading}
 	<div class="card" style="text-align: center; padding: 40px;">
-		<p class="text-secondary">Loading...</p>
+		<p class="text-secondary">{tr('Loading...')}</p>
 	</div>
 {:else if view === 'active'}
 	{#if activeJobs.length === 0}
 		<div class="card" style="text-align: center; padding: 40px 20px;">
-			<p class="text-secondary">No active jobs. Check back later.</p>
+			<p class="text-secondary">{tr('No active jobs. Check back later.')}</p>
 		</div>
 	{:else}
 		{#if todayJobs.length > 0}
-			<div class="job-group-title">Today</div>
+			<div class="job-group-title">{tr('Today')}</div>
 			{#each todayJobs as job}
 				{@render jobCard(job)}
 			{/each}
 		{/if}
 		{#if upcomingJobs.length > 0}
-			<div class="job-group-title">Upcoming</div>
+			<div class="job-group-title">{tr('Upcoming')}</div>
 			{#each upcomingJobs as job}
 				{@render jobCard(job)}
 			{/each}
@@ -131,7 +132,7 @@
 	{/if}
 {:else if doneJobs.length === 0}
 	<div class="card" style="text-align: center; padding: 40px 20px;">
-		<p class="text-secondary">No completed jobs yet.</p>
+		<p class="text-secondary">{tr('No completed jobs yet.')}</p>
 	</div>
 {:else}
 	{#each doneJobs as job}
