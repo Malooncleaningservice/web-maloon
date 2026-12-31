@@ -127,7 +127,8 @@ must differ from the read token.
 
 ```sh
 npm run build
-TEST_DATABASE_URL=mysql://user:pass@127.0.0.1:3306/indigo_test npm test
+TEST_DATABASE_URL=mysql://user:pass@127.0.0.1:3306/indigo_test \
+TEST_ALERTS_DATABASE_URL=mysql://user:pass@127.0.0.1:3306/indigo_alerts_test npm test
 ```
 
 The tests delete everything in that database, so its name must contain "test".
