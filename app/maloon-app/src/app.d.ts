@@ -1,6 +1,7 @@
 declare global {
 	namespace App {
 		interface Locals {
+			lang: 'en' | 'es';
 			user: {
 				id: string;
 				email: string | null;
@@ -19,6 +20,7 @@ declare global {
 		}
 		interface PageData {
 			user: Locals['user'];
+			lang: Locals['lang'];
 			flash?: { type: 'success' | 'error'; message: string };
 		}
 	}

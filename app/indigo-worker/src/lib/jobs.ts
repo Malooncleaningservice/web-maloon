@@ -1,3 +1,4 @@
+import { tr, locale } from './i18n.ts';
 // Rules about jobs, kept free of React so they can be tested on their own.
 import type { Job } from './types';
 
@@ -15,16 +16,16 @@ export function dayOffset(d: Date, now: Date): number {
 }
 
 export function formatTime(d: Date): string {
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ');
+  return d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ');
 }
 
 export function dayLabel(d: Date, now: Date): string {
   const n = dayOffset(d, now);
-  if (n === 0) return 'Today';
-  if (n === 1) return 'Tomorrow';
-  if (n === -1) return 'Yesterday';
-  if (Math.abs(n) < 7) return d.toLocaleDateString('en-US', { weekday: 'long' });
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  if (n === 0) return tr('Today');
+  if (n === 1) return tr('Tomorrow');
+  if (n === -1) return tr('Yesterday');
+  if (Math.abs(n) < 7) return d.toLocaleDateString(locale(), { weekday: 'long' });
+  return d.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 /** The portal stores a date with no time as midnight, so midnight means "no time set". */
@@ -33,9 +34,9 @@ export function hasTime(d: Date): boolean {
 }
 
 export function whenLabel(job: Job, now: Date): string {
-  if (!job.scheduledDate) return 'No date yet';
+  if (!job.scheduledDate) return tr('No date yet');
   const d = new Date(job.scheduledDate);
-  return hasTime(d) ? `${dayLabel(d, now)} at ${formatTime(d)}` : dayLabel(d, now);
+  return hasTime(d) ? tr('{day} at {time}', { day: dayLabel(d, now), time: formatTime(d) }) : dayLabel(d, now);
 }
 
 export type Progress = { total: number; done: number; left: number; photosNeeded: number };
@@ -54,9 +55,10 @@ export function canFinish(p: Progress): boolean {
 }
 
 export function leftLabel(p: Progress): string {
-  const photos = `${p.photosNeeded} ${p.photosNeeded === 1 ? 'needs' : 'need'} a photo`;
-  if (p.left === 0) return p.photosNeeded === 1 ? '1 task still needs a photo' : `${p.photosNeeded} tasks still need a photo`;
-  const tasks = `${p.left} ${p.left === 1 ? 'task' : 'tasks'} left`;
+  const n = p.photosNeeded;
+  const photos = n === 1 ? tr('1 needs a photo') : tr('{n} need a photo', { n });
+  if (p.left === 0) return n === 1 ? tr('1 task still needs a photo') : tr('{n} tasks still need a photo', { n });
+  const tasks = p.left === 1 ? tr('1 task left') : tr('{n} tasks left', { n: p.left });
   return p.photosNeeded > 0 ? `${tasks}, ${photos}` : tasks;
 }
 
@@ -94,9 +96,9 @@ export function crewLabel(job: Job, workerId: string): string {
   const others = job.assignments
     .filter((a) => a.workerId !== workerId)
     .map((a) => `${a.worker.firstName} ${a.worker.lastName}`.trim());
-  if (others.length === 0) return 'on your own';
-  if (others.length === 1) return `with ${others[0]}`;
-  return `with ${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}`;
+  if (others.length === 0) return tr('on your own');
+  if (others.length === 1) return tr('with {name}', { name: others[0] });
+  return tr('with {names} and {last}', { names: others.slice(0, -1).join(', '), last: others[others.length - 1] });
 }
 
 export const PHOTO_RADIUS_METERS = 150; // same limit as the server

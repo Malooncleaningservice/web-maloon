@@ -1,3 +1,4 @@
+import { tr, locale } from './i18n.ts';
 // Rules about days, times and who can take a job, kept free of React so they can be tested on their own.
 import type { DayWorker, Job, JobSummary, TodayJob } from './types';
 
@@ -31,14 +32,14 @@ export function dayOffset(d: Date, now: Date): number {
 
 export function dayLabel(d: Date, now: Date): string {
   const n = dayOffset(d, now);
-  if (n === 0) return 'Today';
-  if (n === 1) return 'Tomorrow';
-  if (n === -1) return 'Yesterday';
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  if (n === 0) return tr('Today');
+  if (n === 1) return tr('Tomorrow');
+  if (n === -1) return tr('Yesterday');
+  return d.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 export function formatTime(d: Date): string {
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ');
+  return d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ');
 }
 
 /** Indigo stores a date with no time as midnight, so midnight means "no time set". */
@@ -48,26 +49,28 @@ export function hasTime(d: Date): boolean {
 
 export function timeLabel(iso: string | null): string {
   const d = iso ? new Date(iso) : null;
-  return d && hasTime(d) ? formatTime(d) : 'Any time';
+  return d && hasTime(d) ? formatTime(d) : tr('Any time');
 }
 
 export function whenLabel(iso: string | null, now: Date): string {
-  if (!iso) return 'No date yet';
+  if (!iso) return tr('No date yet');
   const d = new Date(iso);
-  return hasTime(d) ? `${dayLabel(d, now)} at ${formatTime(d)}` : dayLabel(d, now);
+  return hasTime(d) ? tr('{day} at {time}', { day: dayLabel(d, now), time: formatTime(d) }) : dayLabel(d, now);
 }
 
 /** The same label in the middle of a sentence: "today at 9:00 AM", but still "Mon, Jan 4". */
 export function inSentence(label: string): string {
-  return label.replace(/^(Today|Tomorrow|Yesterday|No date)/, (word) => word.toLowerCase());
+  const words = [tr('Today'), tr('Tomorrow'), tr('Yesterday'), tr('No date yet')];
+  return words.some((w) => label.startsWith(w)) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
 }
 
 export function joinNames(names: string[]): string {
-  return names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  if (names.length < 2) return names.join('');
+  return tr('{names} and {last}', { names: names.slice(0, -1).join(', '), last: names[names.length - 1] });
 }
 
 export function crewLine(job: JobSummary): string {
-  return joinNames(job.assignments.map((a) => a.worker.firstName)) || 'No one assigned';
+  return joinNames(job.assignments.map((a) => a.worker.firstName)) || tr('No one assigned');
 }
 
 export function taskCount(sections: { tasks: { completed: boolean }[] }[]): { total: number; done: number } {
@@ -99,7 +102,7 @@ function clock(time: string): string {
 
 export function hoursLabel(worker: DayWorker, day: Date): string {
   const hours = worker.availability.filter((a) => a.dayOfWeek === day.getDay());
-  return hours.map((a) => `${clock(a.startTime)} to ${clock(a.endTime)}`).join(', ');
+  return hours.map((a) => tr('{from} to {to}', { from: clock(a.startTime), to: clock(a.endTime) })).join(', ');
 }
 
 /** Whether someone can take a job at `when`, by the server's rules. The server checks again. */
@@ -108,20 +111,20 @@ export function canTake(worker: DayWorker, jobId: string, when: Date): { ok: boo
     .filter((a) => a.jobId !== jobId && a.status !== 'cancelled' && a.scheduledDate)
     .map((a) => ({ ...a, at: new Date(a.scheduledDate!) }));
   const clash = others.find((a) => !hasTime(when) || !hasTime(a.at) || Math.abs(a.at.getTime() - when.getTime()) < TWO_HOURS);
-  if (clash) return { ok: false, why: `At ${clash.clientName}${hasTime(clash.at) ? ` at ${formatTime(clash.at)}` : ' that day'}` };
+  if (clash) return { ok: false, why: hasTime(clash.at) ? tr('At {client} at {time}', { client: clash.clientName, time: formatTime(clash.at) }) : tr('At {client} that day', { client: clash.clientName }) };
 
   const hours = worker.availability.filter((a) => a.dayOfWeek === when.getDay());
   const m = when.getHours() * HOUR + when.getMinutes();
   if (hours.length > 0 && hasTime(when) && !hours.some((a) => m >= minutes(a.startTime) && m <= minutes(a.endTime))) {
-    return { ok: false, why: `Available ${hoursLabel(worker, when)}` };
+    return { ok: false, why: tr('Available {hours}', { hours: hoursLabel(worker, when) }) };
   }
-  if (others.length > 0) return { ok: true, why: `Also at ${others.map((a) => `${a.clientName}, ${formatTime(a.at)}`).join('; ')}` };
-  return { ok: true, why: 'No other jobs that day' };
+  if (others.length > 0) return { ok: true, why: tr('Also at {jobs}', { jobs: others.map((a) => `${a.clientName}, ${formatTime(a.at)}`).join('; ') }) };
+  return { ok: true, why: tr('No other jobs that day') };
 }
 
 /** "Marisol: Worker is not available…" from the server, as people would say it. */
 export function plainWarning(text: string): string {
-  return text.replace(/^([^:]+): Worker already/, '$1 is already').replace(/^([^:]+): Worker /, '$1 ');
+  return text.replace(/^([^:]+): Worker already/, '$1 is already').replace(/^([^:]+): Worker /, '$1 ').replace(/^([^:]+): El trabajador /, '$1 ');
 }
 
 export type Block = { jobId: string; x: number; row: number };

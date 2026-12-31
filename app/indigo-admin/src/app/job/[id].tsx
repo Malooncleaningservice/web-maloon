@@ -1,3 +1,4 @@
+import { tr } from '../../lib/i18n.ts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -30,8 +31,8 @@ export default function JobScreen() {
 
   // Check the item off straight away, and put it back if the server says no.
   async function toggle(item: Item, sectionId: string | null) {
-    if (job?.status === 'completed') return toast('This job is finished.');
-    if (job?.status !== 'in_progress') return toast('Start the job to check off tasks.');
+    if (job?.status === 'completed') return toast(tr('This job is finished.'));
+    if (job?.status !== 'in_progress') return toast(tr('Start the job to check off tasks.'));
     if (saving.has(item.id)) return;
     const done = !item.completed;
     const by = me?.workerId ?? null;
@@ -70,7 +71,7 @@ export default function JobScreen() {
       <View key={sectionId ?? 'prep'} style={{ gap: 8 }}>
         <View style={s.sectionHead}>
           <Text accessibilityRole="header" style={[t.heading, { flex: 1 }]}>{name}</Text>
-          <Text style={t.sub}>{items.filter((i) => i.completed).length} of {items.length}</Text>
+          <Text style={t.sub}>{tr('{done} of {total}', { done: items.filter((i) => i.completed).length, total: items.length })}</Text>
         </View>
         <View style={t.card}>
           {items.map((item, i) => (
@@ -89,7 +90,7 @@ export default function JobScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} tintColor={c.primary} />}
       >
         <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.back}>
-          <Icon name="back" color={c.primary} size={20} weight={2.2} /><Text style={{ fontSize: 17, color: c.primary }}>Back</Text>
+          <Icon name="back" color={c.primary} size={20} weight={2.2} /><Text style={{ fontSize: 17, color: c.primary }}>{tr('Back')}</Text>
         </Pressable>
         {!job ? <Loading error={error} onRetry={reload} /> : (
           <>
@@ -99,31 +100,31 @@ export default function JobScreen() {
             </View>
             <StaleNotice error={error} />
             {phone || job.address ? <View style={{ flexDirection: 'row', gap: 10 }}>
-              {phone ? <Button kind="quiet" label="Call client" style={{ flex: 1 }} onPress={async () => { if (!(await call(phone))) toast(`This device can’t make calls. The number is ${phone}.`); }} /> : null}
-              {job.address ? <Button kind="quiet" label="Directions" style={{ flex: 1 }} onPress={() => openDirections(job.address)} /> : null}
+              {phone ? <Button kind="quiet" label={tr('Call client')} style={{ flex: 1 }} onPress={async () => { if (!(await call(phone))) toast(tr('This device can’t make calls. The number is {phone}.', { phone })); }} /> : null}
+              {job.address ? <Button kind="quiet" label={tr('Directions')} style={{ flex: 1 }} onPress={() => openDirections(job.address)} /> : null}
             </View> : null}
             <View style={t.card}>
-              <Fact label="When" value={whenLabel(job.scheduledDate, now)} missing={!job.scheduledDate} action={open ? (job.scheduledDate ? 'Change' : 'Set date') : undefined} onPress={() => setSheet('date')} />
+              <Fact label={tr('When')} value={whenLabel(job.scheduledDate, now)} missing={!job.scheduledDate} action={open ? (job.scheduledDate ? tr('Change') : tr('Set date')) : undefined} onPress={() => setSheet('date')} />
               <View style={{ height: 1, backgroundColor: c.line }} />
-              <Fact label="Crew" value={crewLine(job)} missing={job.assignments.length === 0} action={open ? (job.assignments.length ? 'Change' : 'Assign') : undefined} onPress={() => setSheet('assign')} />
+              <Fact label={tr('Crew')} value={crewLine(job)} missing={job.assignments.length === 0} action={open ? (job.assignments.length ? tr('Change') : tr('Assign')) : undefined} onPress={() => setSheet('assign')} />
             </View>
             {moved && open ? <View accessibilityRole="alert" style={s.note}><Text style={s.noteText}>{moved}</Text></View> : null}
             {job.notes ? <View style={s.note}><Text style={s.noteText}>{job.notes}</Text></View> : null}
-            {section('Before starting', job.startWithTasks, null)}
+            {section(tr('Before starting'), job.startWithTasks, null)}
             {job.sections.map((x) => section(x.name, x.tasks, x.id))}
-            {tasks.length === 0 ? <View style={[t.card, { padding: 18 }]}><Text style={[t.body, { color: c.muted }]}>This job has no tasks. Add them on the Indigo website.</Text></View> : null}
+            {tasks.length === 0 ? <View style={[t.card, { padding: 18 }]}><Text style={[t.body, { color: c.muted }]}>{tr('This job has no tasks. Add them on the Indigo website.')}</Text></View> : null}
           </>
         )}
       </ScrollView>
       {job ? (
         <View style={[s.footer, { paddingBottom: Math.max(bottom, 12) }]}>
-          {job.status === 'pending' ? <Button label="Start job" busy={busy} onPress={() => setStatus('in_progress')} /> : null}
+          {job.status === 'pending' ? <Button label={tr('Start job')} busy={busy} onPress={() => setStatus('in_progress')} /> : null}
           {job.status === 'in_progress' ? (
-            left > 0 ? <Button kind="blocked" label={`${left} ${left === 1 ? 'task' : 'tasks'} left before you can finish`} disabled />
-              : <Button kind="done" label="Mark job complete" busy={busy || saving.size > 0} onPress={() => setSheet('finish')} />
+            left > 0 ? <Button kind="blocked" label={left === 1 ? tr('1 task left before you can finish') : tr('{n} tasks left before you can finish', { n: left })} disabled />
+              : <Button kind="done" label={tr('Mark job complete')} busy={busy || saving.size > 0} onPress={() => setSheet('finish')} />
           ) : null}
-          {job.status === 'completed' ? <Text style={s.finished}>{job.completedAt ? `Finished ${inSentence(dayLabel(new Date(job.completedAt), now))} at ${formatTime(new Date(job.completedAt))}` : 'Finished'}</Text> : null}
-          {job.status === 'cancelled' ? <Text style={[s.finished, { color: c.attention }]}>This job was cancelled</Text> : null}
+          {job.status === 'completed' ? <Text style={s.finished}>{job.completedAt ? tr('Finished {when} at {time}', { when: inSentence(dayLabel(new Date(job.completedAt), now)), time: formatTime(new Date(job.completedAt)) }) : tr('Finished')}</Text> : null}
+          {job.status === 'cancelled' ? <Text style={[s.finished, { color: c.attention }]}>{tr('This job was cancelled')}</Text> : null}
         </View>
       ) : null}
       {viewing && job ? <PhotoView {...viewing} onClose={() => setViewing(null)} /> : null}
@@ -132,10 +133,10 @@ export default function JobScreen() {
         <DateSheet job={job} onClose={() => setSheet(null)} onSaved={(warnings) => { setSheet(null); setMoved(warnings.length ? movedMessage(job, warnings) : ''); reload(); }} />
       ) : null}
       {job && sheet === 'finish' ? (
-        <Sheet title="Mark this job complete?" sub="A finished job can’t be reopened." onClose={() => setSheet(null)}>
+        <Sheet title={tr('Mark this job complete?')} sub={tr('A finished job can’t be reopened.')} onClose={() => setSheet(null)}>
           <FinishWarning job={job} />
-          <Button kind="done" label="Mark job complete" onPress={() => setStatus('completed')} />
-          <Button kind="quiet" label="Not yet" onPress={() => setSheet(null)} />
+          <Button kind="done" label={tr('Mark job complete')} onPress={() => setStatus('completed')} />
+          <Button kind="quiet" label={tr('Not yet')} onPress={() => setSheet(null)} />
         </Sheet>
       ) : null}
     </View>
@@ -147,10 +148,10 @@ function FinishWarning({ job }: { job: Job }) {
   const photos = missingPhotos(job);
   const prep = job.startWithTasks.filter((x) => !x.completed).length;
   const parts = [
-    photos ? `${photos} required ${photos === 1 ? 'photo is' : 'photos are'} missing` : '',
-    prep ? `${prep} “before starting” ${prep === 1 ? 'item isn’t' : 'items aren’t'} checked off` : '',
+    photos === 0 ? '' : photos === 1 ? tr('1 required photo is missing') : tr('{n} required photos are missing', { n: photos }),
+    prep === 0 ? '' : prep === 1 ? tr('1 “before starting” item isn’t checked off') : tr('{n} “before starting” items aren’t checked off', { n: prep }),
   ].filter(Boolean);
-  return parts.length ? <View style={s.note}><Text style={s.noteText}>{parts.join(', and ')}.</Text></View> : null;
+  return parts.length ? <View style={s.note}><Text style={s.noteText}>{parts.join(tr(', and '))}.</Text></View> : null;
 }
 
 function patchItem(job: Job, id: string, values: Partial<PrepTask>): Job {
@@ -160,8 +161,8 @@ function patchItem(job: Job, id: string, values: Partial<PrepTask>): Job {
 
 /** Office accounts often have no worker record, so an unnamed check came from the office. */
 function nameOf(job: Job, workerId: string | null): string {
-  if (!workerId) return 'Office';
-  return job.assignments.find((a) => a.workerId === workerId)?.worker.firstName ?? 'Done';
+  if (!workerId) return tr('Office');
+  return job.assignments.find((a) => a.workerId === workerId)?.worker.firstName ?? tr('Done');
 }
 
 function Fact({ label, value, missing, action, onPress }: { label: string; value: string; missing: boolean; action?: string; onPress: () => void }) {
@@ -178,23 +179,23 @@ function Fact({ label, value, missing, action, onPress }: { label: string; value
 
 function TaskRow({ item, first, who, now, onTap, onPhoto }: { item: Item; first: boolean; who: string; now: Date; onTap: () => void; onPhoto: (p: Photo) => void }) {
   const at = item.completedAt ? new Date(item.completedAt) : null;
-  const day = at ? dayLabel(at, now) : 'Today';
+  const day = at ? dayLabel(at, now) : tr('Today');
   const missing = !!item.requiredPhoto && !item.photos?.length;
-  const doneLine = item.completed ? (at ? `${who}, ${day === 'Today' ? '' : `${day} `}${formatTime(at)}` : who) : '';
+  const doneLine = item.completed ? (at ? `${who}, ${day === tr('Today') ? '' : `${day} `}${formatTime(at)}` : who) : '';
   return (
     <View style={[s.task, { borderTopWidth: first ? 0 : 1 }]}>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: item.completed }} accessibilityLabel={[item.description, doneLine, missing ? 'photo required' : ''].filter(Boolean).join(', ')} onPress={onTap} style={s.taskTap}>
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: item.completed }} accessibilityLabel={[item.description, doneLine, missing ? tr('photo required') : ''].filter(Boolean).join(', ')} onPress={onTap} style={s.taskTap}>
         <View style={[s.check, item.completed ? { backgroundColor: c.done } : { borderWidth: 2, borderColor: c.ring }]}>
           {item.completed ? <Icon name="check" color="#ffffff" size={16} weight={3} /> : null}
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 16, lineHeight: 21, color: c.ink }}>{item.description}</Text>
           {doneLine ? <Text style={t.sub}>{doneLine}</Text> : null}
-          {missing ? <Text style={[t.sub, { color: c.attention }]}>{item.completed ? 'Photo missing' : 'Photo required'}</Text> : null}
+          {missing ? <Text style={[t.sub, { color: c.attention }]}>{item.completed ? tr('Photo missing') : tr('Photo required')}</Text> : null}
         </View>
       </Pressable>
       {item.photos?.map((photo) => (
-        <Pressable key={photo.id} accessibilityRole="button" accessibilityLabel={`View photo: ${item.description}`} onPress={() => onPhoto(photo)} style={s.thumb}>
+        <Pressable key={photo.id} accessibilityRole="button" accessibilityLabel={tr('View photo: {task}', { task: item.description })} onPress={() => onPhoto(photo)} style={s.thumb}>
           <Image source={{ uri: photo.url }} style={StyleSheet.absoluteFill} />
         </Pressable>
       ))}
@@ -209,10 +210,10 @@ function PhotoView({ task, photo, onClose }: { task: Item; photo: Photo; onClose
     <View accessibilityViewIsModal style={StyleSheet.absoluteFill}>
       <View style={{ flex: 1, backgroundColor: c.photo, paddingTop: top + 16, paddingBottom: bottom + 16, paddingHorizontal: 16, gap: 16 }}>
         <Text accessibilityRole="header" style={s.photoTitle}>{task.description}</Text>
-        <Image source={{ uri: photo.url }} resizeMode="contain" accessibilityLabel={`Photo by ${photo.takenByName ?? 'the crew'}`} style={{ flex: 1 }} />
-        {photo.takenByName ? <Text style={{ fontSize: 15, lineHeight: 20, color: c.onDark }}>Taken by {photo.takenByName}</Text> : null}
+        <Image source={{ uri: photo.url }} resizeMode="contain" accessibilityLabel={tr('Photo by {name}', { name: photo.takenByName ?? tr('the crew') })} style={{ flex: 1 }} />
+        {photo.takenByName ? <Text style={{ fontSize: 15, lineHeight: 20, color: c.onDark }}>{tr('Taken by {name}', { name: photo.takenByName })}</Text> : null}
         {photo.comment ? <Text style={{ fontSize: 17, lineHeight: 24, color: '#ffffff' }}>{photo.comment}</Text> : null}
-        <Button kind="onDark" label="Close" onPress={onClose} />
+        <Button kind="onDark" label={tr('Close')} onPress={onClose} />
       </View>
     </View>
   );

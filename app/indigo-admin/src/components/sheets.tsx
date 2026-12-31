@@ -1,3 +1,4 @@
+import { tr, locale } from '../lib/i18n.ts';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { Icon } from './icons';
@@ -29,12 +30,12 @@ export function AssignSheet({ job, onChanged, onClose }: { job: JobSummary; onCh
   }
 
   return (
-    <Sheet title="Choose a worker" sub={`${job.clientName}, ${inSentence(whenLabel(job.scheduledDate, new Date()))}`} onClose={onClose}>
+    <Sheet title={tr('Choose a worker')} sub={`${job.clientName}, ${inSentence(whenLabel(job.scheduledDate, new Date()))}`} onClose={onClose}>
       {!data ? <Loading error={loadError} onRetry={reload} /> : (
         <ScrollView style={[t.card, { flexGrow: 0 }]}>
           {data.workers.map((w, i) => {
             const mine = job.assignments.find((a) => a.workerId === w.id);
-            const { ok, why } = when ? canTake(w, job.id, when) : { ok: true, why: 'Set a date to see who is free' };
+            const { ok, why } = when ? canTake(w, job.id, when) : { ok: true, why: tr('Set a date to see who is free') };
             const open = ok || !!mine;
             return (
               <Pressable
@@ -52,11 +53,11 @@ export function AssignSheet({ job, onChanged, onClose }: { job: JobSummary; onCh
               </Pressable>
             );
           })}
-          {data.workers.length === 0 ? <Text style={[t.body, { color: c.muted, padding: 18 }]}>There are no active workers yet. Add them on the Indigo website.</Text> : null}
+          {data.workers.length === 0 ? <Text style={[t.body, { color: c.muted, padding: 18 }]}>{tr('There are no active workers yet. Add them on the Indigo website.')}</Text> : null}
         </ScrollView>
       )}
       <ErrorText text={error} />
-      <Button label="Done" busy={!!saving} onPress={onClose} />
+      <Button label={tr('Done')} busy={!!saving} onPress={onClose} />
     </Sheet>
   );
 }
@@ -108,15 +109,15 @@ export function DateSheet({ job, onSaved, onClose }: { job: JobSummary; onSaved:
   const chip = (on: boolean) => [s.chip, { backgroundColor: on ? c.heading : c.card }];
   const ink = (on: boolean) => ({ color: on ? '#ffffff' : c.heading });
   return (
-    <Sheet title="Choose a date and time" sub={job.clientName} onClose={onClose}>
+    <Sheet title={tr('Choose a date and time')} sub={job.clientName} onClose={onClose}>
       <ScrollView ref={dayList} onContentSizeChange={showDay} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>
         {days.map((d) => {
           const on = dayKey(d) === dayKey(day);
           return (
-            <Pressable key={dayKey(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} onPress={() => setDay(d)} style={[chip(on), { minWidth: 58, minHeight: 72, padding: 6 }]}>
-              <Text style={[s.small, ink(on)]}>{d.toLocaleDateString('en-US', { weekday: 'short' })}</Text>
+            <Pressable key={dayKey(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={d.toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric' })} onPress={() => setDay(d)} style={[chip(on), { minWidth: 58, minHeight: 72, padding: 6 }]}>
+              <Text style={[s.small, ink(on)]}>{d.toLocaleDateString(locale(), { weekday: 'short' })}</Text>
               <Text style={[s.number, ink(on)]}>{d.getDate()}</Text>
-              <Text style={[s.small, ink(on)]}>{d.toLocaleDateString('en-US', { month: 'short' })}</Text>
+              <Text style={[s.small, ink(on)]}>{d.toLocaleDateString(locale(), { month: 'short' })}</Text>
             </Pressable>
           );
         })}
@@ -124,19 +125,20 @@ export function DateSheet({ job, onSaved, onClose }: { job: JobSummary; onSaved:
       <ScrollView ref={timeList} onContentSizeChange={(_, height) => showTime(height)} style={{ maxHeight: 232, flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {times.map((m) => (
           <Pressable key={String(m)} accessibilityRole="button" accessibilityState={{ selected: time === m }} onPress={() => setTime(m)} style={[chip(time === m), { minHeight: 46, flexBasis: '31%', flexGrow: 1 }]}>
-            <Text style={[{ fontSize: 16, fontWeight: '600' }, ink(time === m)]}>{m === null ? 'Any time' : formatTime(at(m))}</Text>
+            <Text style={[{ fontSize: 16, fontWeight: '600' }, ink(time === m)]}>{m === null ? tr('Any time') : formatTime(at(m))}</Text>
           </Pressable>
         ))}
       </ScrollView>
       <ErrorText text={error} />
-      <Button label={`Save for ${inSentence(chosen)}`} busy={busy} onPress={save} />
+      <Button label={tr('Save for {when}', { when: inSentence(chosen) })} busy={busy} onPress={save} />
     </Sheet>
   );
 }
 
 /** What to tell people after a job moves. */
 export function movedMessage(job: JobSummary, warnings: string[]): string {
-  return warnings.length > 0 ? `${job.clientName} was moved. ${warnings.map(plainWarning).join('. ')}.` : `${job.clientName} has a new date.`;
+  const notes = warnings.map((w) => plainWarning(w).replace(/\.$/, '')).join('. ');
+  return notes ? tr('{client} was moved. {notes}.', { client: job.clientName, notes }) : tr('{client} has a new date.', { client: job.clientName });
 }
 
 const s = StyleSheet.create({

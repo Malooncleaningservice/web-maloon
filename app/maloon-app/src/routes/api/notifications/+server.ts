@@ -1,3 +1,4 @@
+import { translateMessage } from '$lib/i18n/server';
 import { prisma } from '$lib/prisma';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
@@ -10,7 +11,7 @@ export const GET: RequestHandler = apiHandler(async ({ locals }) => {
 		orderBy: { createdAt: 'desc' },
 		take: 50
 	});
-	return json(list);
+	return json(list.map((n: { message: string }) => ({ ...n, message: translateMessage(locals.lang, n.message) })));
 });
 
 export const POST: RequestHandler = apiHandler(async ({ locals, request }) => {

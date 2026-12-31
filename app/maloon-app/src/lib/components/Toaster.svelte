@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '$lib/i18n';
 	import { toastState, dismissToast } from '$lib/stores/toast.svelte';
 
 	const icon = { success: '✓', error: '✕', info: 'ℹ' } as const;
@@ -9,7 +10,7 @@
 		<div class="toast toast-{t.kind}" role="status">
 			<span class="toast-icon">{icon[t.kind]}</span>
 			<span class="toast-message">{t.message}</span>
-			<button class="toast-close" onclick={() => dismissToast(t.id)} aria-label="Dismiss">✕</button>
+			<button class="toast-close" onclick={() => dismissToast(t.id)} aria-label={tr('Dismiss')}>✕</button>
 		</div>
 	{/each}
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr, locale, statusText } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -77,7 +78,7 @@
 				const mapped = data.jobs.map((j: any) => ({
 					...j,
 					isQuote: !!j.quoteId,
-					clientName: j.clientName ?? 'Unknown',
+					clientName: j.clientName ?? tr('Unknown'),
 					address: j.address ?? '',
 					total: j.total ?? j.quote?.total ?? undefined,
 					assignments: j.assignments ?? [],
@@ -86,10 +87,10 @@
 				totalJobs = data.total;
 				hasMore = jobs.length < totalJobs;
 			} else {
-				error = 'Failed to load jobs';
+				error = tr('Failed to load jobs');
 			}
 		} catch {
-			error = 'Could not connect to server';
+			error = tr('Could not connect to server');
 		} finally {
 			loading = false;
 		}
@@ -119,10 +120,10 @@
 			showNewJob = false;
 			newJob = { clientId: '', clientName: '', phone: '', email: '', address: '', scheduledDate: '', notes: '', total: '', isRecurring: false, recurrencePattern: '', recurrenceEndDate: '' };
 			await loadJobs();
-			toast.success('Job created.');
+			toast.success(tr('Job created.'));
 		} catch (e) {
 			console.error('Create job failed', e);
-			toast.error('Failed to create job.');
+			toast.error(tr('Failed to create job.'));
 		} finally {
 			saving = false;
 		}
@@ -133,39 +134,39 @@
 	}
 
 	function formatDate(dateStr: string) {
-		return new Date(dateStr).toLocaleDateString('en-US', {
+		return new Date(dateStr).toLocaleDateString(locale(), {
 			month: 'short', day: 'numeric', year: 'numeric'
 		});
 	}
 </script>
 
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-	<h2 style="font-size: 1.3rem;">Jobs</h2>
+	<h2 style="font-size: 1.3rem;">{tr('Jobs')}</h2>
 	<button class="btn btn-primary" onclick={() => showNewJob = !showNewJob}>
-		{showNewJob ? 'Cancel' : '+ New Job'}
+		{showNewJob ? tr('Cancel') : tr('+ New Job')}
 	</button>
 </div>
 
 <!-- Date & Status Filters -->
 <div class="row mb-4" style="gap: 12px;">
 	<div class="col" style="max-width: 200px;">
-		<label for="filterDate" style="font-size: 0.85rem;">Filter by Date</label>
+		<label for="filterDate" style="font-size: 0.85rem;">{tr('Filter by Date')}</label>
 		<input id="filterDate" type="date" bind:value={filterDate} onchange={loadJobs} />
 	</div>
 	<div class="col" style="max-width: 200px;">
-		<label for="filterStatus" style="font-size: 0.85rem;">Filter by Status</label>
+		<label for="filterStatus" style="font-size: 0.85rem;">{tr('Filter by Status')}</label>
 		<select id="filterStatus" bind:value={filterStatus} onchange={loadJobs}>
-			<option value="">All</option>
-			<option value="pending">Pending</option>
-			<option value="in_progress">In Progress</option>
-			<option value="completed">Completed</option>
-			<option value="cancelled">Cancelled</option>
+			<option value="">{tr('All')}</option>
+			<option value="pending">{tr('Pending')}</option>
+			<option value="in_progress">{tr('In Progress')}</option>
+			<option value="completed">{tr('Completed')}</option>
+			<option value="cancelled">{tr('Cancelled')}</option>
 		</select>
 	</div>
 	{#if filterDate || filterStatus}
 		<div style="display: flex; align-items: flex-end;">
 			<button class="btn btn-outline btn-sm" onclick={() => { filterDate = ''; filterStatus = ''; loadJobs(); }}>
-				Clear Filters
+				{tr('Clear Filters')}
 			</button>
 		</div>
 	{/if}
@@ -174,13 +175,13 @@
 <!-- New Job Form -->
 {#if showNewJob}
 	<div class="card">
-		<h3 style="margin-bottom: 12px;">Create Job</h3>
+		<h3 style="margin-bottom: 12px;">{tr('Create Job')}</h3>
 
 		{#if clients.length > 0}
 			<div class="mb-2">
-				<label for="cjClient">Select Client (optional)</label>
+				<label for="cjClient">{tr('Select Client (optional)')}</label>
 				<select id="cjClient" value={newJob.clientId} onchange={onClientSelect}>
-					<option value="">— Type manually below —</option>
+					<option value="">{tr('— Type manually below —')}</option>
 					{#each clients as c}
 						<option value={c.id}>{c.name}</option>
 					{/each}
@@ -189,41 +190,41 @@
 		{/if}
 
 		<div class="row mb-2">
-			<div class="col"><label for="cjName">Client / Business</label><input id="cjName" bind:value={newJob.clientName} /></div>
-			<div class="col"><label for="cjPhone">Phone</label><input id="cjPhone" bind:value={newJob.phone} /></div>
+			<div class="col"><label for="cjName">{tr('Client / Business')}</label><input id="cjName" bind:value={newJob.clientName} /></div>
+			<div class="col"><label for="cjPhone">{tr('Phone')}</label><input id="cjPhone" bind:value={newJob.phone} /></div>
 		</div>
-		<div class="mb-2"><label for="cjAddr">Address</label><input id="cjAddr" bind:value={newJob.address} /></div>
+		<div class="mb-2"><label for="cjAddr">{tr('Address')}</label><input id="cjAddr" bind:value={newJob.address} /></div>
 		<div class="row mb-2">
-			<div class="col"><label for="cjEmail">Email</label><input id="cjEmail" type="email" bind:value={newJob.email} /></div>
-			<div class="col"><label for="cjDate">Scheduled</label><input id="cjDate" type="datetime-local" bind:value={newJob.scheduledDate} /></div>
+			<div class="col"><label for="cjEmail">{tr('Email')}</label><input id="cjEmail" type="email" bind:value={newJob.email} /></div>
+			<div class="col"><label for="cjDate">{tr('Scheduled')}</label><input id="cjDate" type="datetime-local" bind:value={newJob.scheduledDate} /></div>
 		</div>
 		<div class="row mb-2">
-			<div class="col"><label for="cjTotal">Total ($)</label><input id="cjTotal" type="number" step="0.01" min="0" placeholder="0.00" bind:value={newJob.total} /></div>
+			<div class="col"><label for="cjTotal">{tr('Total ($)')}</label><input id="cjTotal" type="number" step="0.01" min="0" placeholder="0.00" bind:value={newJob.total} /></div>
 			<div class="col" style="display: flex; align-items: flex-end; gap: 8px;">
 				<label style="display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 0.85rem;">
 					<input type="checkbox" bind:checked={newJob.isRecurring} />
-					Recurring
+					{tr('Recurring')}
 				</label>
 			</div>
 		</div>
 		{#if newJob.isRecurring}
 			<div class="row mb-2">
 				<div class="col">
-					<label for="cjPattern">Frequency</label>
+					<label for="cjPattern">{tr('Frequency')}</label>
 					<select id="cjPattern" bind:value={newJob.recurrencePattern}>
-						<option value="">— Select —</option>
-						<option value="weekly">Weekly</option>
-						<option value="biweekly">Biweekly</option>
-						<option value="fourWeekly">Every 4 Weeks</option>
-						<option value="monthly">Monthly</option>
+						<option value="">{tr('— Select —')}</option>
+						<option value="weekly">{tr('Weekly')}</option>
+						<option value="biweekly">{tr('Biweekly')}</option>
+						<option value="fourWeekly">{tr('Every 4 Weeks')}</option>
+						<option value="monthly">{tr('Monthly')}</option>
 					</select>
 				</div>
-				<div class="col"><label for="cjEndDate">End Date</label><input id="cjEndDate" type="date" bind:value={newJob.recurrenceEndDate} /></div>
+				<div class="col"><label for="cjEndDate">{tr('End Date')}</label><input id="cjEndDate" type="date" bind:value={newJob.recurrenceEndDate} /></div>
 			</div>
 		{/if}
-		<div class="mb-4"><label for="cjNotes">Notes</label><textarea id="cjNotes" bind:value={newJob.notes} rows="2"></textarea></div>
+		<div class="mb-4"><label for="cjNotes">{tr('Notes')}</label><textarea id="cjNotes" bind:value={newJob.notes} rows="2"></textarea></div>
 		<button class="btn btn-success" onclick={createJob} disabled={saving}>
-			{saving ? 'Creating...' : 'Create Job'}
+			{saving ? tr('Creating...') : tr('Create Job')}
 		</button>
 	</div>
 {/if}
@@ -232,12 +233,12 @@
 {#if error}
 	<div class="card" style="border-left: 3px solid var(--danger); margin-bottom: 16px;">
 		<p style="color: var(--danger); font-weight: 600;">{error}</p>
-		<button class="btn btn-outline btn-sm" style="margin-top: 4px;" onclick={loadJobs}>Retry</button>
+		<button class="btn btn-outline btn-sm" style="margin-top: 4px;" onclick={loadJobs}>{tr('Retry')}</button>
 	</div>
 {/if}
 {#if loading}
 	<div class="card" style="text-align: center; padding: 40px;">
-		<p class="text-secondary">Loading jobs...</p>
+		<p class="text-secondary">{tr('Loading jobs...')}</p>
 	</div>
 {:else}
 	{#each jobs as job}
@@ -249,14 +250,14 @@
 							<h3 style="font-size: 1rem; margin: 0;">{job.clientName}</h3>
 							{#if job.clientId && job.client}
 								<a href="/clients/{job.clientId}" class="text-secondary" style="font-size: 0.75rem; text-decoration: underline;" onclick={(e) => e.stopPropagation()}>
-									(client)
+									{tr('(client)')}
 								</a>
 							{/if}
 							{#if job.isQuote}
-								<span class="badge badge-quote">QUOTE</span>
+								<span class="badge badge-quote">{tr('QUOTE')}</span>
 							{/if}
 							<span class="badge {statusBadgeClass(job.status)}">
-								{job.status.replace('_', ' ')}
+								{statusText(job.status)}
 							</span>
 						</div>
 						<p class="text-secondary">{job.address}</p>
@@ -285,17 +286,17 @@
 		<div class="card" style="text-align: center; padding: 40px;">
 			<p class="text-secondary" style="margin-bottom: 12px;">
 				{#if filterDate || filterStatus}
-					No jobs match the current filters.
+					{tr('No jobs match the current filters.')}
 				{:else}
-					No jobs yet.
+					{tr('No jobs yet.')}
 				{/if}
 			</p>
 			<div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
 				{#if filterDate || filterStatus}
-					<button class="btn btn-outline btn-sm" onclick={() => { filterDate = ''; filterStatus = ''; loadJobs(); }}>Clear Filters</button>
+					<button class="btn btn-outline btn-sm" onclick={() => { filterDate = ''; filterStatus = ''; loadJobs(); }}>{tr('Clear Filters')}</button>
 				{:else}
-					<button class="btn btn-primary btn-sm" onclick={() => showNewJob = true}>+ Create a Job</button>
-					<a href="/quotes" class="btn btn-outline btn-sm" style="text-decoration: none;">Start from a Quote</a>
+					<button class="btn btn-primary btn-sm" onclick={() => showNewJob = true}>{tr('+ Create a Job')}</button>
+					<a href="/quotes" class="btn btn-outline btn-sm" style="text-decoration: none;">{tr('Start from a Quote')}</a>
 				{/if}
 			</div>
 		</div>
@@ -304,12 +305,12 @@
 	{#if hasMore}
 		<div style="text-align: center; padding: 16px;">
 			<button class="btn btn-outline" onclick={() => loadJobs(false)}>
-				Load More ({totalJobs - jobs.length} remaining)
+				{tr('Load More ({n} remaining)', { n: totalJobs - jobs.length })}
 			</button>
 		</div>
 	{:else if jobs.length > 0}
 		<div style="text-align: center; padding: 16px;">
-			<span class="text-secondary">Showing {jobs.length} of {totalJobs} jobs</span>
+			<span class="text-secondary">{tr('Showing {shown} of {total} jobs', { shown: jobs.length, total: totalJobs })}</span>
 		</div>
 	{/if}
 {/if}

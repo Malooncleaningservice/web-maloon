@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr, locale, statusText } from '$lib/i18n';
  	import { page } from '$app/stores';
  	import { goto } from '$app/navigation';
  	import { onMount } from 'svelte';
@@ -45,6 +46,7 @@
 	// Recurring generation
 	let generating = $state(false);
 	let generateMessage = $state('');
+	let generated = $state(false);
 
 	let newSectionName = $state('');
 	let newTaskDesc = $state('');
@@ -99,9 +101,9 @@
 	let deleting = $state(false);
 	async function deleteJob() {
 		const ok = await confirmAction({
-			title: 'Delete this job?',
-			description: `This permanently removes the job for "${job.clientName || 'this client'}", including its sections, tasks, and photos. This cannot be undone.`,
-			confirmText: 'Delete Job',
+			title: tr('Delete this job?'),
+			description: tr('This permanently removes the job for "{name}", including its sections, tasks, and photos. This cannot be undone.', { name: job.clientName || tr('this client') }),
+			confirmText: tr('Delete Job'),
 			danger: true,
 		});
 		if (!ok) return;
@@ -110,13 +112,13 @@
 			const res = await fetch(`/api/jobs/${jobId}`, { method: 'DELETE' });
 			if (!res.ok) {
 				const data = await res.json().catch(() => ({}));
-				throw new Error(data.error || 'Delete failed');
+				throw new Error(data.error || tr('Delete failed'));
 			}
-			toast.success('Job deleted.');
+			toast.success(tr('Job deleted.'));
 			goto('/jobs');
 		} catch (e) {
 			console.error('Delete job failed', e);
-			toast.error(e instanceof Error ? e.message : 'Failed to delete job.');
+			toast.error(e instanceof Error ? e.message : tr('Failed to delete job.'));
 		} finally {
 			deleting = false;
 		}
@@ -125,18 +127,18 @@
 	async function updateStatus(newStatus: string) {
 		if (newStatus === 'cancelled') {
 			const ok = await confirmAction({
-				title: 'Cancel this job?',
-				description: 'The assigned worker(s) will no longer see this job on their schedule.',
-				confirmText: 'Cancel Job',
+				title: tr('Cancel this job?'),
+				description: tr('The assigned worker(s) will no longer see this job on their schedule.'),
+				confirmText: tr('Cancel Job'),
 				danger: true
 			});
 			if (!ok) return;
 		}
 		if (newStatus === 'pending' && job.status === 'cancelled') {
 			const ok = await confirmAction({
-				title: 'Reopen this job?',
-				description: 'It will move back to pending and become visible to assigned workers again.',
-				confirmText: 'Reopen'
+				title: tr('Reopen this job?'),
+				description: tr('It will move back to pending and become visible to assigned workers again.'),
+				confirmText: tr('Reopen')
 			});
 			if (!ok) return;
 		}
@@ -151,7 +153,7 @@
 			job = { ...job, status: newStatus };
 		} catch (e) {
 			console.error('Status update failed', e);
-			toast.error('Failed to update status.');
+			toast.error(tr('Failed to update status.'));
 		} finally {
 			statusUpdating = false;
 		}
@@ -169,7 +171,7 @@
 			});
 			if (res.status === 409) {
 				const data = await res.json();
-				toast.error(data.error || "Worker could not be assigned.");
+				toast.error(data.error || tr('Worker could not be assigned.'));
 				return;
 			}
 			if (!res.ok) throw new Error(await res.text());
@@ -177,7 +179,7 @@
 			await loadJob();
 		} catch (e) {
 			console.error('Assignment failed', e);
-			toast.error('Failed to assign worker.');
+			toast.error(tr('Failed to assign worker.'));
 		} finally {
 			assignSaving = false;
 		}
@@ -194,7 +196,7 @@
 			await loadJob();
 		} catch (e) {
 			console.error('Failed to remove assignment', e);
-			toast.error('Failed to remove worker.');
+			toast.error(tr('Failed to remove worker.'));
 		}
 	}
 
@@ -208,7 +210,7 @@
 	}
 
 	function formatScheduled(iso: string) {
-		return new Date(iso).toLocaleString('en-US', {
+		return new Date(iso).toLocaleString(locale(), {
 			weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
 		});
 	}
@@ -226,7 +228,7 @@
 
 	async function saveEdit() {
 		if (!editAddress.trim() && job.address) {
-			toast.error('Address is required.');
+			toast.error(tr('Address is required.'));
 			return;
 		}
 		editSaving = true;
@@ -257,14 +259,14 @@
 				editWarnings = Array.isArray(saved.warnings) ? saved.warnings : [];
 				showEditPanel = false;
 				await loadJob();
-				toast.success('Job details saved.');
+				toast.success(tr('Job details saved.'));
 			} else {
 				const err = await res.json();
-				toast.error(err.error || 'Failed to save');
+				toast.error(err.error || tr('Failed to save'));
 			}
 		} catch (e) {
 			console.error(e);
-			toast.error('Failed to save job details.');
+			toast.error(tr('Failed to save job details.'));
 		} finally {
 			editSaving = false;
 		}
@@ -273,17 +275,19 @@
 	async function generateRecurring() {
 		generating = true;
 		generateMessage = '';
+		generated = false;
 		try {
 			const res = await fetch(`/api/jobs/${jobId}/generate-recurring`, { method: 'POST' });
 			const data = await res.json();
 			if (res.ok) {
-				generateMessage = `Generated ${data.generated} job instances.`;
+				generateMessage = tr('Generated {n} job instances.', { n: data.generated });
+				generated = true;
 				await loadJob();
 			} else {
-				generateMessage = data.error || 'Generation failed';
+				generateMessage = data.error || tr('Generation failed');
 			}
 		} catch (e) {
-			generateMessage = 'Failed to generate recurring jobs';
+			generateMessage = tr('Failed to generate recurring jobs');
 		}
 		generating = false;
 	}
@@ -327,7 +331,7 @@
 			sections = sections.map(s => s.id === sectionId ? { ...s, name } : s);
 		} catch (e) {
 			console.error('Rename section failed', e);
-			toast.error('Failed to rename section.');
+			toast.error(tr('Failed to rename section.'));
 		} finally {
 			renamingSectionId = null;
 		}
@@ -430,7 +434,7 @@
 			await loadJob();
 		} catch (e) {
 			console.error('Photo upload failed', e);
-			toast.error('Failed to upload photo.');
+			toast.error(tr('Failed to upload photo.'));
 		} finally {
 			uploadingPhotoForTask = null;
 		}
@@ -467,7 +471,7 @@
 </script>
 
 <a href="/jobs" style="color: var(--primary); text-decoration: none; font-size: 0.9rem; margin-bottom: 12px; display: inline-block;">
-	← Back to Jobs
+	{tr('← Back to Jobs')}
 </a>
 
 <PhotoViewer
@@ -479,31 +483,31 @@
 
 {#if loading}
 	<div class="card" style="text-align: center; padding: 40px;">
-		<p class="text-secondary">Loading job...</p>
+		<p class="text-secondary">{tr('Loading job...')}</p>
 	</div>
 {:else}
 	<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
 		<div>
 			<h2 style="font-size: 1.3rem; margin: 0;">
-				{job.clientName ?? 'Job'} — {job.address ?? 'No address'}
+				{job.clientName ?? tr('Job')} — {job.address ?? tr('No address')}
 				{#if job.clientId && job.client}
-					<a href="/clients/{job.clientId}" style="font-size: 0.8rem; color: var(--primary); text-decoration: underline; margin-left: 8px;">view client</a>
+					<a href="/clients/{job.clientId}" style="font-size: 0.8rem; color: var(--primary); text-decoration: underline; margin-left: 8px;">{tr('view client')}</a>
 				{/if}
 			</h2>
 		</div>
 		<div style="display: flex; align-items: center; gap: 8px;">
 			{#if job.quoteId}
-				<span class="badge badge-quote">FROM QUOTE</span>
+				<span class="badge badge-quote">{tr('FROM QUOTE')}</span>
 			{/if}
 			{#if job.isRecurring}
-				<span class="badge badge-info">🔁 Recurring {job.recurrencePattern}</span>
+				<span class="badge badge-info">🔁 {tr('Recurring')} {tr(({ weekly: tr('Weekly'), biweekly: tr('Biweekly'), fourWeekly: tr('Every 4 Weeks'), monthly: tr('Monthly') } as Record<string, string>)[job.recurrencePattern ?? ''] ?? '')}</span>
 			{/if}
 			{#if job.recurringTemplateId}
-				<span class="badge badge-pending">📋 Generated</span>
+				<span class="badge badge-pending">{tr('📋 Generated')}</span>
 			{/if}
 			{#if job.status}
 				<span class="badge badge-{job.status === 'completed' ? 'complete' : job.status === 'in_progress' ? 'active' : 'pending'}">
-					{job.status.replace('_', ' ')}
+					{statusText(job.status)}
 				</span>
 			{/if}
 		</div>
@@ -512,10 +516,10 @@
 	<!-- Tabs -->
 	<div class="tab-bar">
 		<button class="tab-btn" class:active={activeTab === 'overview'} onclick={() => activeTab = 'overview'}>
-			Overview
+			{tr('Overview')}
 		</button>
 		<button class="tab-btn" class:active={activeTab === 'checklist'} onclick={() => activeTab = 'checklist'}>
-			Checklist{#if totalTaskCount > 0} <span class="text-secondary">({completedTaskCount}/{totalTaskCount})</span>{/if}
+			{tr('Checklist')}{#if totalTaskCount > 0} <span class="text-secondary">({completedTaskCount}/{totalTaskCount})</span>{/if}
 		</button>
 	</div>
 
@@ -526,22 +530,22 @@
 			<div style="display: flex; gap: 6px; align-items: center;">
 				{#if job.status === 'pending'}
 					<button class="btn btn-primary btn-sm" onclick={() => updateStatus('in_progress')} disabled={statusUpdating}>
-						▶ Start Job
+						{tr('▶ Start Job')}
 					</button>
 				{/if}
 				{#if job.status === 'in_progress'}
 					<button class="btn btn-success btn-sm" onclick={() => updateStatus('completed')} disabled={statusUpdating}>
-						✅ Mark Complete
+						{tr('✅ Mark Complete')}
 					</button>
 				{/if}
 				{#if job.status !== 'completed' && job.status !== 'cancelled'}
 					<button class="btn btn-outline btn-sm" onclick={() => updateStatus('cancelled')} disabled={statusUpdating}>
-						✕ Cancel
+						{tr('✕ Cancel')}
 					</button>
 				{/if}
 				{#if job.status === 'cancelled'}
 					<button class="btn btn-outline btn-sm" onclick={() => updateStatus('pending')} disabled={statusUpdating}>
-						↩ Reopen
+						{tr('↩ Reopen')}
 					</button>
 				{/if}
 			</div>
@@ -554,7 +558,7 @@
 					</span>
 				{/if}
 				<button class="btn btn-outline btn-sm" onclick={() => showAssignPanel = true}>
-					Manage Workers
+					{tr('Manage Workers')}
 				</button>
 			</div>
 		</div>
@@ -562,15 +566,15 @@
 		<!-- Job Edit & Recurrence Panel -->
 		<div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
 			<span class={job.scheduledDate ? '' : 'text-secondary'} style="font-size: 0.9rem;">
-				📅 {job.scheduledDate ? formatScheduled(job.scheduledDate) : 'Not scheduled'}
+				📅 {job.scheduledDate ? formatScheduled(job.scheduledDate) : tr('Not scheduled')}
 			</span>
 			{#if job.total != null && job.total > 0}
 				<span class="fw-bold" style="font-size: 1rem;">${job.total.toFixed(2)}</span>
 			{/if}
-			<button class="btn btn-outline btn-sm" onclick={openEdit}>✎ Edit Details</button>
+			<button class="btn btn-outline btn-sm" onclick={openEdit}>{tr('✎ Edit Details')}</button>
 			{#if job.isRecurring}
 				<button class="btn btn-primary btn-sm" onclick={generateRecurring} disabled={generating}>
-					{generating ? 'Generating...' : '🔄 Generate Instances'}
+					{generating ? tr('Generating...') : tr('🔄 Generate Instances')}
 				</button>
 			{/if}
 		</div>
@@ -580,7 +584,7 @@
 			</div>
 		{/each}
 		{#if generateMessage}
-			<div class="card {generateMessage.startsWith('Generated') ? 'card-tint-success' : 'card-tint-warn'}" style="margin-bottom: 12px; padding: 8px 12px;">
+			<div class="card {generated ? 'card-tint-success' : 'card-tint-warn'}" style="margin-bottom: 12px; padding: 8px 12px;">
 				<p style="font-size: 0.85rem;">{generateMessage}</p>
 			</div>
 		{/if}
@@ -588,25 +592,25 @@
 		<!-- Notes (if present) -->
 		{#if job.notes}
 			<div class="card card-tint-warn">
-				<span class="text-secondary" style="font-size: 0.8rem;">Job Notes</span>
+				<span class="text-secondary" style="font-size: 0.8rem;">{tr('Job Notes')}</span>
 				<p style="white-space: pre-wrap; margin-top: 4px;">{job.notes}</p>
 			</div>
 		{/if}
 
 		<!-- Danger zone -->
 		<div class="card" style="border: 1px solid var(--danger);">
-			<h3 style="font-size: 0.95rem; margin-bottom: 6px; color: var(--danger);">⚠️ Delete Job</h3>
+			<h3 style="font-size: 0.95rem; margin-bottom: 6px; color: var(--danger);">{tr('⚠️ Delete Job')}</h3>
 			<p class="text-secondary" style="font-size: 0.85rem; margin-bottom: 10px;">
-				Permanently removes this job and all its tasks/photos. Consider cancelling instead if you want to keep the record.
+				{tr('Permanently removes this job and all its tasks/photos. Consider cancelling instead if you want to keep the record.')}
 			</p>
 			<button class="btn btn-danger btn-sm" onclick={deleteJob} disabled={deleting}>
-				{deleting ? 'Deleting...' : '🗑 Delete Job'}
+				{deleting ? tr('Deleting...') : tr('🗑 Delete Job')}
 			</button>
 		</div>
 	{:else}
 		<!-- Start With Tasks -->
 		<div class="card">
-			<h3 style="font-size: 1rem; margin-bottom: 8px;">⚡ Start With (Prep Tasks)</h3>
+			<h3 style="font-size: 1rem; margin-bottom: 8px;">{tr('⚡ Start With (Prep Tasks)')}</h3>
 			{#each startWithTasks as task}
 				<div class="task-row">
 					<input id="sw-{task.id}" type="checkbox" checked={task.completed} onchange={(e) => toggleStartWith(task.id, e.currentTarget.checked)} />
@@ -616,8 +620,8 @@
 				</div>
 			{/each}
 			<div class="row mt-2">
-				<div class="col"><input placeholder="Add prep task..." bind:value={newTaskDesc} onkeydown={(e) => e.key === 'Enter' && addStartWithTask()} /></div>
-				<button class="btn btn-primary btn-sm" onclick={addStartWithTask}>+ Add</button>
+				<div class="col"><input placeholder={tr('Add prep task...')} bind:value={newTaskDesc} onkeydown={(e) => e.key === 'Enter' && addStartWithTask()} /></div>
+				<button class="btn btn-primary btn-sm" onclick={addStartWithTask}>{tr('+ Add')}</button>
 			</div>
 		</div>
 
@@ -642,10 +646,10 @@
 						{:else}
 							<!-- svelte-ignore a11y_no_static_element_interactions -->
 							<!-- svelte-ignore a11y_click_events_have_key_events -->
-							<button type="button" class="section-name" onclick={(e) => { e.stopPropagation(); startRenameSection(section); }} title="Click to rename">{section.name}</button>
+							<button type="button" class="section-name" onclick={(e) => { e.stopPropagation(); startRenameSection(section); }} title={tr('Click to rename')}>{section.name}</button>
 						{/if}
 					</span>
-					<span class="text-secondary">{completedCount(section)}/{section.tasks.length} done</span>
+					<span class="text-secondary">{completedCount(section)}/{section.tasks.length} {tr('done')}</span>
 				</summary>
 				<div class="section-body">
 					{#each section.tasks as task}
@@ -655,14 +659,14 @@
 								<label for="t-{task.id}" class="task-desc" style="text-decoration: {task.completed ? 'line-through' : 'none'}; cursor: pointer;">
 									{task.description}
 								</label>
-								<label style="display: flex; align-items: center; gap: 3px; cursor: pointer; font-size: 0.7rem;" title="Require photo to complete">
+								<label style="display: flex; align-items: center; gap: 3px; cursor: pointer; font-size: 0.7rem;" title={tr('Require photo to complete')}>
 									<input type="checkbox" checked={task.requiredPhoto} onchange={(e) => toggleRequiredPhoto(section.id, task.id, e.currentTarget.checked)} />
 									📷
 								</label>
 							</div>
 							<div style="display: flex; align-items: center; gap: 8px;">
 								<label class="btn btn-outline btn-sm" style="cursor: pointer; font-size: 0.75rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;">
-									📎 {uploadingPhotoForTask === task.id ? 'Uploading...' : 'Photo'}
+									📎 {uploadingPhotoForTask === task.id ? tr('Uploading...') : tr('Photo')}
 									<input type="file" accept="image/*" style="display: none;" onchange={(e) => handlePhotoFile(section.id, task.id, e)} disabled={uploadingPhotoForTask === task.id} />
 								</label>
 								{#if task.photos && task.photos.length > 0}
@@ -672,7 +676,7 @@
 											style="padding: 2px 6px; font-size: 0.7rem;"
 											onclick={() => viewingPhoto = photo}
 										>
-											🖼 View
+											{tr('🖼 View')}
 										</button>
 									{/each}
 								{/if}
@@ -682,17 +686,17 @@
 
 					{#if addingTaskToSection === section.id}
 						<div class="row mt-2">
-							<div class="col"><input placeholder="Task description..." bind:value={newTaskDesc} onkeydown={(e) => e.key === 'Enter' && addTask(section.id)} /></div>
+							<div class="col"><input placeholder={tr('Task description...')} bind:value={newTaskDesc} onkeydown={(e) => e.key === 'Enter' && addTask(section.id)} /></div>
 							<label style="display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 0.8rem; white-space: nowrap;">
 								<input type="checkbox" bind:checked={newTaskRequiredPhoto} />
-								📷 req
+								📷 {tr('req')}
 							</label>
-							<button class="btn btn-primary btn-sm" onclick={() => addTask(section.id)}>Add</button>
-							<button class="btn btn-outline btn-sm" onclick={() => { addingTaskToSection = null; newTaskRequiredPhoto = false; }}>Cancel</button>
+							<button class="btn btn-primary btn-sm" onclick={() => addTask(section.id)}>{tr('Add')}</button>
+							<button class="btn btn-outline btn-sm" onclick={() => { addingTaskToSection = null; newTaskRequiredPhoto = false; }}>{tr('Cancel')}</button>
 						</div>
 					{:else}
 						<button class="btn btn-outline btn-sm mt-2" onclick={() => addingTaskToSection = section.id}>
-							+ Add Task
+							{tr('+ Add Task')}
 						</button>
 					{/if}
 				</div>
@@ -701,22 +705,22 @@
 
 		<!-- Add Section -->
 		<div class="row mt-4">
-			<div class="col"><input placeholder="New section name (e.g. Break Room)..." bind:value={newSectionName} onkeydown={(e) => e.key === 'Enter' && addSection()} /></div>
-			<button class="btn btn-primary" onclick={addSection}>+ Add Section</button>
+			<div class="col"><input placeholder={tr('New section name (e.g. Break Room)...')} bind:value={newSectionName} onkeydown={(e) => e.key === 'Enter' && addSection()} /></div>
+			<button class="btn btn-primary" onclick={addSection}>{tr('+ Add Section')}</button>
 		</div>
 	{/if}
 
 	<!-- Worker Assignment Modal -->
-	<Modal bind:open={showAssignPanel} title="Worker Assignment" maxWidth="440px">
+	<Modal bind:open={showAssignPanel} title={tr('Worker Assignment')} maxWidth="440px">
 		<!-- Assigned Workers -->
 		{#if assignments.length > 0}
 			<div style="margin-bottom: 12px;">
-				<span class="text-secondary" style="font-size: 0.8rem;">Assigned</span>
+				<span class="text-secondary" style="font-size: 0.8rem;">{tr('Assigned')}</span>
 				{#each assignments as a}
 					<div style="display: flex; align-items: center; gap: 8px; padding: 6px 0;">
 						<span style="font-weight: 500;">{a.worker.firstName} {a.worker.lastName}</span>
 						<button class="btn btn-danger btn-sm" style="padding: 2px 8px; font-size: 0.7rem;"
-							onclick={() => removeAssignment(a.id)}>✕ Remove</button>
+							onclick={() => removeAssignment(a.id)}>{tr('✕ Remove')}</button>
 					</div>
 				{/each}
 			</div>
@@ -727,55 +731,55 @@
 			<div class="row" style="gap: 8px;">
 				<div class="col">
 					<select bind:value={assigningWorkerId}>
-						<option value="">— Select worker —</option>
+						<option value="">{tr('— Select worker —')}</option>
 						{#each unassignedWorkers() as w}
 							<option value={w.id}>{w.firstName} {w.lastName}</option>
 						{/each}
 					</select>
 				</div>
 				<button class="btn btn-primary btn-sm" onclick={assignWorker} disabled={assignSaving || !assigningWorkerId}>
-					{assignSaving ? 'Assigning...' : 'Assign'}
+					{assignSaving ? tr('Assigning...') : tr('Assign')}
 				</button>
 			</div>
 		{:else}
-			<p class="text-secondary" style="font-size: 0.85rem;">All active workers are assigned to this job.</p>
+			<p class="text-secondary" style="font-size: 0.85rem;">{tr('All active workers are assigned to this job.')}</p>
 		{/if}
 	</Modal>
 
 	<!-- Edit Job Details Modal -->
-	<Modal bind:open={showEditPanel} title="Edit Job Details" maxWidth="440px">
-		<div class="mb-2"><label for="ejDate">Scheduled</label><input id="ejDate" type="datetime-local" bind:value={editScheduled} /></div>
-		<div class="mb-2"><label for="ejAddr">Address</label><input id="ejAddr" maxlength="191" bind:value={editAddress} /></div>
+	<Modal bind:open={showEditPanel} title={tr('Edit Job Details')} maxWidth="440px">
+		<div class="mb-2"><label for="ejDate">{tr('Scheduled')}</label><input id="ejDate" type="datetime-local" bind:value={editScheduled} /></div>
+		<div class="mb-2"><label for="ejAddr">{tr('Address')}</label><input id="ejAddr" maxlength="191" bind:value={editAddress} /></div>
 		<div class="row mb-2">
-			<div class="col"><label for="ejTotal">Total ($)</label><input id="ejTotal" type="number" step="0.01" min="0" bind:value={editTotal} /></div>
+			<div class="col"><label for="ejTotal">{tr('Total ($)')}</label><input id="ejTotal" type="number" step="0.01" min="0" bind:value={editTotal} /></div>
 			<div class="col" style="display: flex; align-items: flex-end; gap: 8px;">
 				<label style="display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 0.85rem;">
 					<input type="checkbox" bind:checked={editIsRecurring} />
-					Recurring
+					{tr('Recurring')}
 				</label>
 			</div>
 		</div>
 		{#if editIsRecurring}
 			<div class="row mb-2">
 				<div class="col">
-					<label for="ejPattern">Frequency</label>
+					<label for="ejPattern">{tr('Frequency')}</label>
 					<select id="ejPattern" bind:value={editRecurrencePattern}>
-						<option value="">— Select —</option>
-						<option value="weekly">Weekly</option>
-						<option value="biweekly">Biweekly</option>
-						<option value="fourWeekly">Every 4 Weeks</option>
-						<option value="monthly">Monthly</option>
+						<option value="">{tr('— Select —')}</option>
+						<option value="weekly">{tr('Weekly')}</option>
+						<option value="biweekly">{tr('Biweekly')}</option>
+						<option value="fourWeekly">{tr('Every 4 Weeks')}</option>
+						<option value="monthly">{tr('Monthly')}</option>
 					</select>
 				</div>
-				<div class="col"><label for="ejEndDate">End Date</label><input id="ejEndDate" type="date" bind:value={editRecurrenceEndDate} /></div>
+				<div class="col"><label for="ejEndDate">{tr('End Date')}</label><input id="ejEndDate" type="date" bind:value={editRecurrenceEndDate} /></div>
 			</div>
 		{/if}
-		<div class="mb-4"><label for="ejNotes">Notes</label><textarea id="ejNotes" rows="2" bind:value={editNotes}></textarea></div>
+		<div class="mb-4"><label for="ejNotes">{tr('Notes')}</label><textarea id="ejNotes" rows="2" bind:value={editNotes}></textarea></div>
 		<div style="display: flex; gap: 8px;">
 			<button class="btn btn-primary btn-sm" onclick={saveEdit} disabled={editSaving}>
-				{editSaving ? 'Saving...' : 'Save'}
+				{editSaving ? tr('Saving...') : tr('Save')}
 			</button>
-			<button class="btn btn-outline btn-sm" onclick={() => showEditPanel = false}>Cancel</button>
+			<button class="btn btn-outline btn-sm" onclick={() => showEditPanel = false}>{tr('Cancel')}</button>
 		</div>
 	</Modal>
 {/if}

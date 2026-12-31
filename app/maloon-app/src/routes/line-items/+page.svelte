@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { confirmAction } from '$lib/stores/confirm.svelte';
@@ -42,7 +43,7 @@
 			if (res.ok) items = await res.json();
 		} catch (e) {
 			console.error('Failed to load line items', e);
-			toast.error('Failed to load catalog.');
+			toast.error(tr('Failed to load catalog.'));
 		} finally {
 			loading = false;
 		}
@@ -70,7 +71,7 @@
 
 	async function saveItem() {
 		if (!form.name.trim()) {
-			toast.error('Name is required.');
+			toast.error(tr('Name is required.'));
 			return;
 		}
 		saving = true;
@@ -93,15 +94,15 @@
 			});
 			if (!res.ok) {
 				const data = await res.json().catch(() => ({}));
-				throw new Error(data.error || 'Save failed');
+				throw new Error(data.error || tr('Save failed'));
 			}
-			toast.success(editingId ? 'Item updated.' : 'Item added to catalog.');
+			toast.success(editingId ? tr('Item updated.') : tr('Item added to catalog.'));
 			showForm = false;
 			resetForm();
 			await loadItems();
 		} catch (e) {
 			console.error('Save line item failed', e);
-			toast.error(e instanceof Error ? e.message : 'Failed to save.');
+			toast.error(e instanceof Error ? e.message : tr('Failed to save.'));
 		} finally {
 			saving = false;
 		}
@@ -115,93 +116,93 @@
 				body: JSON.stringify({ isActive: !item.isActive }),
 			});
 			items = items.map(i => i.id === item.id ? { ...i, isActive: !i.isActive } : i);
-			toast.success(item.isActive ? 'Item deactivated.' : 'Item reactivated.');
+			toast.success(item.isActive ? tr('Item deactivated.') : tr('Item reactivated.'));
 		} catch (e) {
 			console.error('Toggle failed', e);
-			toast.error('Failed to update item.');
+			toast.error(tr('Failed to update item.'));
 		}
 	}
 
 	async function deleteItem(item: LineItem) {
 		const ok = await confirmAction({
-			title: `Remove "${item.name}" from catalog?`,
-			description: 'The item will be deactivated (not permanently deleted) so existing quotes keep their references.',
-			confirmText: 'Deactivate',
+			title: tr('Remove "{name}" from catalog?', { name: item.name }),
+			description: tr('The item will be deactivated (not permanently deleted) so existing quotes keep their references.'),
+			confirmText: tr('Deactivate'),
 			danger: true,
 		});
 		if (!ok) return;
 		try {
 			await fetch(`/api/line-items/${item.id}`, { method: 'DELETE' });
 			items = items.map(i => i.id === item.id ? { ...i, isActive: false } : i);
-			toast.success('Item removed from catalog.');
+			toast.success(tr('Item removed from catalog.'));
 		} catch (e) {
 			console.error('Delete failed', e);
-			toast.error('Failed to remove item.');
+			toast.error(tr('Failed to remove item.'));
 		}
 	}
 </script>
 
-<a href="/" style="color: var(--primary); text-decoration: none; font-size: 0.9rem; margin-bottom: 12px; display: inline-block;">← Dashboard</a>
+<a href="/" style="color: var(--primary); text-decoration: none; font-size: 0.9rem; margin-bottom: 12px; display: inline-block;">{tr('← Dashboard')}</a>
 
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-	<h2 style="font-size: 1.3rem;">Service Catalog</h2>
+	<h2 style="font-size: 1.3rem;">{tr('Service Catalog')}</h2>
 	<button class="btn btn-primary" onclick={() => { showForm = !showForm; if (!showForm) resetForm(); }}>
-		{showForm ? 'Cancel' : '+ New Item'}
+		{showForm ? tr('Cancel') : tr('+ New Item')}
 	</button>
 </div>
 
 <p class="text-secondary" style="margin-bottom: 16px; font-size: 0.85rem;">
-	These items appear in the quote builder. Deactivated items stay on existing quotes but won't show for new ones.
+	{tr("These items appear in the quote builder. Deactivated items stay on existing quotes but won't show for new ones.")}
 </p>
 
 {#if showForm}
 	<div class="card">
-		<h3 style="margin-bottom: 12px;">{editingId ? 'Edit Item' : 'New Catalog Item'}</h3>
-		<div class="mb-2"><label for="liName">Name</label><input id="liName" bind:value={form.name} placeholder="e.g. Bathroom" /></div>
-		<div class="mb-2"><label for="liDesc">Description (optional)</label><input id="liDesc" bind:value={form.description} placeholder="e.g. Full sanitize and restock" /></div>
+		<h3 style="margin-bottom: 12px;">{editingId ? tr('Edit Item') : tr('New Catalog Item')}</h3>
+		<div class="mb-2"><label for="liName">{tr('Name')}</label><input id="liName" bind:value={form.name} placeholder={tr('e.g. Bathroom')} /></div>
+		<div class="mb-2"><label for="liDesc">{tr('Description (optional)')}</label><input id="liDesc" bind:value={form.description} placeholder={tr('e.g. Full sanitize and restock')} /></div>
 		<div class="row mb-2">
-			<div class="col"><label for="liBase">Base Price ($)</label><input id="liBase" type="number" step="0.01" min="0" bind:value={form.basePrice} /></div>
+			<div class="col"><label for="liBase">{tr('Base Price ($)')}</label><input id="liBase" type="number" step="0.01" min="0" bind:value={form.basePrice} /></div>
 			<div class="col" style="display: flex; align-items: flex-end; gap: 8px;">
 				<label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 400; margin-bottom: 0;">
 					<input type="checkbox" bind:checked={form.hasSizeMod} style="width: auto;" />
-					Has size options (S/M/L)
+					{tr('Has size options (S/M/L)')}
 				</label>
 			</div>
 		</div>
 		{#if form.hasSizeMod}
 			<div class="row mb-4">
-				<div class="col"><label for="liS">Small ($)</label><input id="liS" type="number" step="0.01" min="0" bind:value={form.sizeSmall} /></div>
-				<div class="col"><label for="liM">Medium ($)</label><input id="liM" type="number" step="0.01" min="0" bind:value={form.sizeMedium} /></div>
-				<div class="col"><label for="liL">Large ($)</label><input id="liL" type="number" step="0.01" min="0" bind:value={form.sizeLarge} /></div>
+				<div class="col"><label for="liS">{tr('Small ($)')}</label><input id="liS" type="number" step="0.01" min="0" bind:value={form.sizeSmall} /></div>
+				<div class="col"><label for="liM">{tr('Medium ($)')}</label><input id="liM" type="number" step="0.01" min="0" bind:value={form.sizeMedium} /></div>
+				<div class="col"><label for="liL">{tr('Large ($)')}</label><input id="liL" type="number" step="0.01" min="0" bind:value={form.sizeLarge} /></div>
 			</div>
 		{:else}
 			<div class="mb-4"></div>
 		{/if}
 		<button class="btn btn-success" onclick={saveItem} disabled={saving}>
-			{saving ? 'Saving...' : editingId ? '💾 Update Item' : '💾 Add Item'}
+			{saving ? tr('Saving...') : editingId ? tr('💾 Update Item') : tr('💾 Add Item')}
 		</button>
 	</div>
 {/if}
 
 {#if loading}
 	<div class="card" style="text-align: center; padding: 40px;">
-		<p class="text-secondary">Loading catalog...</p>
+		<p class="text-secondary">{tr('Loading catalog...')}</p>
 	</div>
 {:else if items.length === 0}
 	<div class="card" style="text-align: center; padding: 40px;">
-		<p class="text-secondary" style="margin-bottom: 12px;">No catalog items yet.</p>
-		<button class="btn btn-primary btn-sm" onclick={() => showForm = true}>+ Add Your First Item</button>
+		<p class="text-secondary" style="margin-bottom: 12px;">{tr('No catalog items yet.')}</p>
+		<button class="btn btn-primary btn-sm" onclick={() => showForm = true}>{tr('+ Add Your First Item')}</button>
 	</div>
 {:else}
 	<div class="table-wrapper">
 		<table>
 			<thead>
 				<tr>
-					<th>Name</th>
-					<th>Base Price</th>
-					<th>Sizes</th>
-					<th>Status</th>
-					<th>Actions</th>
+					<th>{tr('Name')}</th>
+					<th>{tr('Base Price')}</th>
+					<th>{tr('Sizes')}</th>
+					<th>{tr('Status')}</th>
+					<th>{tr('Actions')}</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -221,16 +222,16 @@
 						</td>
 						<td>
 							<span class="badge {item.isActive ? 'badge-complete' : 'badge-pending'}">
-								{item.isActive ? 'Active' : 'Inactive'}
+								{item.isActive ? tr('Active') : tr('Inactive')}
 							</span>
 						</td>
 						<td style="white-space: nowrap;">
-							<button class="btn btn-outline btn-sm" onclick={() => startEdit(item)} style="margin-right: 4px;">Edit</button>
+							<button class="btn btn-outline btn-sm" onclick={() => startEdit(item)} style="margin-right: 4px;">{tr('Edit')}</button>
 							<button class="btn btn-outline btn-sm" onclick={() => toggleActive(item)} style="margin-right: 4px;">
-								{item.isActive ? 'Deactivate' : 'Reactivate'}
+								{item.isActive ? tr('Deactivate') : tr('Reactivate')}
 							</button>
 							{#if item.isActive}
-								<button class="btn btn-sm btn-outline" onclick={() => deleteItem(item)} title="Remove from catalog">🗑</button>
+								<button class="btn btn-sm btn-outline" onclick={() => deleteItem(item)} title={tr('Remove from catalog')}>🗑</button>
 							{/if}
 						</td>
 					</tr>

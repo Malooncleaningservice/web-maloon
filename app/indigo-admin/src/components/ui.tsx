@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.ts';
 import { createContext, type ReactNode, use, useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo, ActivityIndicator, Modal, Pressable, type PressableProps, RefreshControl, ScrollView, type StyleProp,
@@ -73,7 +74,7 @@ export function Sheet({ title, sub, onClose, children }: { title: string; sub?: 
   const { top, bottom } = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(16, 20, 66, 0.55)' }]} />
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('Close')} onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(16, 20, 66, 0.55)' }]} />
       <View pointerEvents="box-none" style={{ flex: 1, justifyContent: 'flex-end', paddingTop: top + 24 }}>
         <View accessibilityViewIsModal style={[s.sheet, { paddingBottom: Math.max(bottom, 16) }]}>
           <View style={{ paddingHorizontal: 4 }}>
@@ -93,11 +94,11 @@ export function Empty({ text }: { text: string }) {
 
 /** What shows before anything has loaded: a spinner, or the problem and a way to try again. */
 export function Loading({ error, onRetry }: { error: string; onRetry: () => void }) {
-  if (!error) return <ActivityIndicator color={c.primary} style={{ marginTop: 40 }} accessibilityLabel="Loading" />;
+  if (!error) return <ActivityIndicator color={c.primary} style={{ marginTop: 40 }} accessibilityLabel={tr('Loading')} />;
   return (
     <View style={[t.card, { padding: 18, gap: 14 }]}>
       <Text style={t.body}>{error}</Text>
-      <Button label="Try again" onPress={onRetry} />
+      <Button label={tr('Try again')} onPress={onRetry} />
     </View>
   );
 }
@@ -105,7 +106,7 @@ export function Loading({ error, onRetry }: { error: string; onRetry: () => void
 /** Shown above content that is still on screen but could not be refreshed. */
 export function StaleNotice({ error }: { error: string }) {
   if (!error) return null;
-  return <View accessibilityRole="alert" style={s.notice}><Text style={s.noticeText}>{error} You may be seeing older information.</Text></View>;
+  return <View accessibilityRole="alert" style={s.notice}><Text style={s.noticeText}>{error} {tr('You may be seeing older information.')}</Text></View>;
 }
 
 export function ErrorText({ text }: { text: string }) {

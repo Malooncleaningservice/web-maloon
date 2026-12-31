@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '$lib/i18n';
 	import { Dialog } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 
@@ -34,10 +35,10 @@
 					{#if title}
 						<Dialog.Title class="modal-title">{title}</Dialog.Title>
 					{/if}
-					<Dialog.Close class="modal-close" aria-label="Close">✕</Dialog.Close>
+					<Dialog.Close class="modal-close" aria-label={tr('Close')}>✕</Dialog.Close>
 				</div>
 			{:else}
-				<Dialog.Close class="modal-close modal-close-bare" aria-label="Close">✕</Dialog.Close>
+				<Dialog.Close class="modal-close modal-close-bare" aria-label={tr('Close')}>✕</Dialog.Close>
 			{/if}
 			<div class={bare ? 'modal-body-bare' : 'modal-body'}>
 				{@render children?.()}

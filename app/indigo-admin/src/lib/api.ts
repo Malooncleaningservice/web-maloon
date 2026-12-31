@@ -1,3 +1,6 @@
+import { tr } from './i18n.ts';
+import { lang } from './i18n.ts';
+import './language.ts';
 import type { Dispatch, Job, JobStatus, JobSummary, ProfileChange, Quote, QuoteStatus, Today, User, Worker } from './types';
 
 // The address of the Indigo server. Set EXPO_PUBLIC_INDIGO_URL to use another one, such as a local copy.
@@ -12,7 +15,6 @@ export class ApiError extends Error {
 }
 
 export const OFFLINE = 0;
-const OFFLINE_MESSAGE = 'No connection. Check your signal and try again.';
 
 let onSignedOut: () => void = () => {};
 /** Called whenever the server says the session has ended (they last 7 days). */
@@ -27,18 +29,20 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 20_0
   let status: number;
   let body: any;
   try {
-    const res = await fetch(BASE + path, { ...init, credentials: 'include', signal: abort.signal });
+    // The server writes its messages in the app's language.
+    const headers = { ...(init.headers as Record<string, string>), 'Accept-Language': lang };
+    const res = await fetch(BASE + path, { ...init, headers, credentials: 'include', signal: abort.signal });
     status = res.status;
     body = await res.json().catch(() => null);
   } catch {
-    throw new ApiError(OFFLINE_MESSAGE, OFFLINE);
+    throw new ApiError(tr('No connection. Check your signal and try again.'), OFFLINE);
   } finally {
     clearTimeout(timer);
   }
   if (status >= 200 && status < 300) return body as T;
   if (status === 401 && path !== '/api/auth/login') onSignedOut();
   // Server faults can carry internal details, so only messages meant for people are shown.
-  const message = status < 500 && typeof body?.error === 'string' ? body.error : 'Something went wrong. Try again.';
+  const message = status < 500 && typeof body?.error === 'string' ? body.error : tr('Something went wrong. Try again.');
   throw new ApiError(message, status, body?.code);
 }
 
@@ -52,7 +56,7 @@ export const api = {
   finishSetup: (email: string, password: string) => send('POST', '/api/auth/setup', { email, password }),
   signOut: () => send('POST', '/api/auth/logout', {}),
   /** Says where to send this person's alerts. Signing out removes it. */
-  addPhone: (token: string) => send('POST', '/api/push-devices', { token, app: 'admin' }),
+  addPhone: (token: string) => send('POST', '/api/push-devices', { token, app: 'admin', language: lang }),
 
   today: () => request<Today>('/api/dashboard/stats'),
   day: (date: string) => request<Dispatch>(`/api/dispatch?date=${date}`),

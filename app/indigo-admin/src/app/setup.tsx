@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.ts';
 import { useState } from 'react';
 import { Entry } from '@/components/entry';
 import { Button, ErrorText, Field } from '@/components/ui';
@@ -13,9 +14,9 @@ export default function Setup() {
   const [busy, setBusy] = useState(false);
 
   async function submit() {
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter your email address.');
-    if (password.length < 8) return setError('Use at least 8 characters for your password.');
-    if (password !== again) return setError('The two passwords don’t match.');
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError(tr('Enter your email address.'));
+    if (password.length < 8) return setError(tr('Use at least 8 characters for your password.'));
+    if (password !== again) return setError(tr('The two passwords don’t match.'));
     setError('');
     setBusy(true);
     try {
@@ -28,13 +29,13 @@ export default function Setup() {
   }
 
   return (
-    <Entry title="Welcome" intro="Choose the email and password you’ll sign in with from now on.">
-      <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" autoComplete="email" />
-      <Field label="Password, at least 8 characters" value={password} onChangeText={setPassword} secureTextEntry textContentType="newPassword" autoComplete="new-password" />
-      <Field label="Password again" value={again} onChangeText={setAgain} secureTextEntry textContentType="newPassword" autoComplete="new-password" returnKeyType="go" onSubmitEditing={() => !busy && submit()} />
+    <Entry title={tr('Welcome')} intro={tr('Choose the email and password you’ll sign in with from now on.')}>
+      <Field label={tr('Email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" autoComplete="email" />
+      <Field label={tr('Password, at least 8 characters')} value={password} onChangeText={setPassword} secureTextEntry textContentType="newPassword" autoComplete="new-password" />
+      <Field label={tr('Password again')} value={again} onChangeText={setAgain} secureTextEntry textContentType="newPassword" autoComplete="new-password" returnKeyType="go" onSubmitEditing={() => !busy && submit()} />
       <ErrorText text={error} />
-      <Button label="Save and continue" busy={busy} onPress={submit} />
-      <Button kind="quiet" label="Sign out" disabled={busy} onPress={() => signOut().catch((e: Error) => setError(e.message))} />
+      <Button label={tr('Save and continue')} busy={busy} onPress={submit} />
+      <Button kind="quiet" label={tr('Sign out')} disabled={busy} onPress={() => signOut().catch((e: Error) => setError(e.message))} />
     </Entry>
   );
 }

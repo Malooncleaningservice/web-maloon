@@ -293,6 +293,7 @@ model PushDevice {
   id        String   @id @default(cuid())
   token     String   @unique // Expo push token
   app       String   // admin, worker
+  language  String   @default("en") @db.VarChar(5) // en, es: what alerts are written in
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   sessionId String?

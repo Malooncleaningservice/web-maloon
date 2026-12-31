@@ -215,3 +215,17 @@ test('only signs up phones for the right people', async () => {
 	await as('office', 'POST', '/api/jobs/j/assign', { workerId: 'ana' });
 	assert.deepEqual(await alerts(), []);
 });
+
+test('a phone set to Spanish gets its alerts and its errors in Spanish', async () => {
+	assert.equal((await as('ana', 'POST', '/api/push-devices', { token: PHONES.ana, app: 'worker', language: 'es' })).status, 201);
+	await as('office', 'POST', '/api/jobs/j/assign', { workerId: 'ana' });
+	const [alert] = await alerts();
+	assert.match(alert, /^ana: Trabajo nuevo: Oak Dental \| mar, 6 (de )?ene, 9:00/);
+
+	const res = await fetch(`${URL_}/api/worker/jobs/nope`, {
+		method: 'PATCH',
+		headers: { cookie: 'session=t-bo', origin: URL_, 'content-type': 'application/json', 'accept-language': 'es-US' },
+		body: JSON.stringify({ status: 'completed' }),
+	});
+	assert.equal((await res.json()).error, 'No se encontró o no está asignado a ti.');
+});

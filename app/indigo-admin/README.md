@@ -23,6 +23,7 @@ Before you commit, run `npm run typecheck` and `npm test`.
 
 ## How it works
 
+- English and Spanish, following the phone's language. `src/lib/es.ts` holds the Spanish, keyed by the English, and a test fails if a new `tr()` string has none. To try it in a simulator, change the language in the simulator's Settings.
 - `src/app` holds the screens. `src/lib/schedule.ts` holds the rules about days, times and who is free, and `src/lib/api.ts` every call to the server.
 - Only admin logins can use the app. Signing in keeps the server's session cookie, which lasts 7 days.
 - The assign sheet explains why someone can't take a job: their hours, or another job within 2 hours. The server checks the same rules and has the final say.

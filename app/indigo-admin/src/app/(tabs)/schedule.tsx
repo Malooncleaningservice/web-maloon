@@ -1,3 +1,4 @@
+import { tr, locale } from '../../lib/i18n.ts';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -30,11 +31,11 @@ export default function Schedule() {
   const jobs = jobsOn(day);
 
   return (
-    <Page title="Schedule" above={`${monthDay(first)} to ${monthDay(addDays(first, 6))}`} onRefresh={pull} refreshing={refreshing}>
+    <Page title={tr('Schedule')} above={tr('{from} to {to}', { from: monthDay(first), to: monthDay(addDays(first, 6)) })} onRefresh={pull} refreshing={refreshing}>
       <View style={s.weekNav}>
-        <Button kind="quiet" label="Previous" accessibilityLabel="Previous week" style={s.navButton} onPress={() => move(-7)} />
-        <Button kind="quiet" label="Today" style={s.navButton} onPress={() => setDay(dayKey(new Date()))} />
-        <Button kind="quiet" label="Next" accessibilityLabel="Next week" style={s.navButton} onPress={() => move(7)} />
+        <Button kind="quiet" label={tr('Previous')} accessibilityLabel={tr('Previous week')} style={s.navButton} onPress={() => move(-7)} />
+        <Button kind="quiet" label={tr('Today')} style={s.navButton} onPress={() => setDay(dayKey(new Date()))} />
+        <Button kind="quiet" label={tr('Next')} accessibilityLabel={tr('Next week')} style={s.navButton} onPress={() => move(7)} />
       </View>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {Array.from({ length: 7 }, (_, i) => addDays(first, i)).map((d) => {
@@ -42,10 +43,10 @@ export default function Schedule() {
           const on = key === day;
           const n = jobsOn(key).length;
           const ink = { color: on ? '#ffffff' : c.heading };
-          const count = n === 0 ? 'none' : `${n} ${n === 1 ? 'job' : 'jobs'}`;
+          const count = n === 0 ? tr('none') : n === 1 ? tr('1 job') : tr('{n} jobs', { n });
           return (
-            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${week ? count : ''}`} onPress={() => setDay(key)} style={[s.day, { backgroundColor: on ? c.heading : c.card }]}>
-              <Text maxFontSizeMultiplier={1.15} style={[s.weekday, ink]}>{d.toLocaleDateString('en-US', { weekday: 'short' })}</Text>
+            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${d.toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric' })}, ${week ? count : ''}`} onPress={() => setDay(key)} style={[s.day, { backgroundColor: on ? c.heading : c.card }]}>
+              <Text maxFontSizeMultiplier={1.15} style={[s.weekday, ink]}>{d.toLocaleDateString(locale(), { weekday: 'short' })}</Text>
               <Text maxFontSizeMultiplier={1.15} style={[s.date, ink]}>{d.getDate()}</Text>
               <Text maxFontSizeMultiplier={1.15} style={[s.count, ink]}>{week ? count : ' '}</Text>
             </Pressable>
@@ -55,9 +56,9 @@ export default function Schedule() {
       {!week ? <Loading error={error} onRetry={reload} /> : (
         <>
           <StaleNotice error={error} />
-          {jobs.length > 0 ? <DayChart jobs={jobs} workers={week.workers} day={fromDayKey(day)} /> : <Empty text="Nothing is scheduled this day." />}
+          {jobs.length > 0 ? <DayChart jobs={jobs} workers={week.workers} day={fromDayKey(day)} /> : <Empty text={tr('Nothing is scheduled this day.')} />}
           {data!.undated.length > 0 ? (
-            <Group title="Needs a date">
+            <Group title={tr('Needs a date')}>
               <View style={t.card}>
                 {data!.undated.map((job, i) => (
                   <View key={job.id} style={[s.undated, { borderTopWidth: i ? 1 : 0 }]}>
@@ -65,7 +66,7 @@ export default function Schedule() {
                       <Text style={[t.body, { fontWeight: '600' }]}>{job.clientName}</Text>
                       <Text style={t.sub}>{job.address}</Text>
                     </Pressable>
-                    <Button kind="soft" label="Set date" accessibilityLabel={`Set date: ${job.clientName}`} style={{ minHeight: 44, paddingVertical: 8 }} onPress={() => setDating(job)} />
+                    <Button kind="soft" label={tr('Set date')} accessibilityLabel={tr('Set date: {client}', { client: job.clientName })} style={{ minHeight: 44, paddingVertical: 8 }} onPress={() => setDating(job)} />
                   </View>
                 ))}
               </View>
@@ -81,7 +82,7 @@ export default function Schedule() {
 }
 
 function monthDay(d: Date): string {
-  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  return d.toLocaleDateString(locale(), { month: 'long', day: 'numeric' });
 }
 
 /** One row for each person: when they are available, and the jobs they have, at their start times. */
@@ -131,14 +132,14 @@ function DayChart({ jobs, workers, day }: { jobs: JobSummary[]; workers: DayWork
             </Text>
           ))}
         </View>
-        {unassigned.length > 0 ? row('none', 'No one assigned', '', unassigned.map((job) => ({ job, at: job.scheduledDate! }))) : null}
+        {unassigned.length > 0 ? row('none', tr('No one assigned'), '', unassigned.map((job) => ({ job, at: job.scheduledDate! }))) : null}
         {workers.map((w) => {
           const mine = jobs.filter((j) => j.assignments.some((a) => a.workerId === w.id))
             .map((job) => ({ job, at: w.assignments.find((a) => a.jobId === job.id)?.scheduledDate ?? job.scheduledDate! }));
           return row(w.id, `${w.firstName} ${w.lastName}`, hoursLabel(w, day), mine, w);
         })}
       </View>
-      {workers.some((w) => hoursLabel(w, day)) ? <Text style={[t.sub, { paddingHorizontal: 4 }]}>The tinted band is when each person is available.</Text> : null}
+      {workers.some((w) => hoursLabel(w, day)) ? <Text style={[t.sub, { paddingHorizontal: 4 }]}>{tr('The tinted band is when each person is available.')}</Text> : null}
     </View>
   );
 }
