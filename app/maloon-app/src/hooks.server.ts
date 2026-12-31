@@ -64,8 +64,23 @@ function isAdminRoute(pathname: string): boolean {
 	return ADMIN_ROUTES.some(r => pathname.startsWith(r));
 }
 
+function isMalformed(pathname: string): boolean {
+	try {
+		decodeURI(pathname);
+		return false;
+	} catch {
+		return true;
+	}
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
 	const { cookies, url } = event;
+
+	// SvelteKit doesn't catch redirects or errors thrown by this hook when the
+	// path can't be decoded, so answer those requests before anything can throw.
+	if (isMalformed(url.pathname)) {
+		return new Response('Bad Request', { status: 400 });
+	}
 
 	// Agent routes check their own service token and ignore staff sessions.
 	if (isIntegrationPath(url.pathname)) {
