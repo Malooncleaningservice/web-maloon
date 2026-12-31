@@ -1,9 +1,9 @@
-import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { Icon } from './icons';
 import { Button, ErrorText, Loading, Sheet, t } from './ui';
 import { api } from '@/lib/api';
-import { addDays, canTake, dayKey, dayLabel, dayOffset, formatTime, hasTime, inSentence, timeChoices, whenLabel } from '@/lib/schedule';
+import { addDays, canTake, dayKey, dayLabel, dayOffset, formatTime, hasTime, inSentence, plainWarning, timeChoices, whenLabel } from '@/lib/schedule';
 import { c } from '@/lib/theme';
 import type { DayWorker, JobSummary } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
@@ -22,7 +22,7 @@ export function AssignSheet({ job, onChanged, onClose }: { job: JobSummary; onCh
     try {
       await (assignmentId ? api.unassign(job.id, assignmentId) : api.assign(job.id, worker.id));
     } catch (e) {
-      setError(`${worker.firstName}: ${(e as Error).message}`);
+      setError(plainWarning(`${worker.firstName}: ${(e as Error).message}`));
     }
     await Promise.all([onChanged(), reload()]);
     setSaving('');
@@ -87,15 +87,33 @@ export function DateSheet({ job, onSaved, onClose }: { job: JobSummary; onSaved:
     }
   }
 
+  // Opens with the chosen day and time in view.
+  const times = [null, ...timeChoices(current)];
+  const dayList = useRef<ScrollViewInstance>(null);
+  const timeList = useRef<ScrollViewInstance>(null);
+  const shown = useRef({ day: false, time: false });
+  function showDay(width: number) {
+    if (shown.current.day) return;
+    shown.current.day = true;
+    const i = days.findIndex((d) => dayKey(d) === dayKey(day));
+    dayList.current?.scrollTo({ x: Math.max(0, i - 2) * ((width - 26) / days.length), animated: false });
+  }
+  function showTime(height: number) {
+    if (shown.current.time) return;
+    shown.current.time = true;
+    const rows = Math.ceil(times.length / 3);
+    timeList.current?.scrollTo({ y: Math.max(0, Math.floor(times.indexOf(time) / 3) - 1) * ((height + 6) / rows), animated: false });
+  }
+
   const chip = (on: boolean) => [s.chip, { backgroundColor: on ? c.heading : c.card }];
   const ink = (on: boolean) => ({ color: on ? '#ffffff' : c.heading });
   return (
     <Sheet title="Choose a date and time" sub={job.clientName} onClose={onClose}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>
+      <ScrollView ref={dayList} onContentSizeChange={showDay} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>
         {days.map((d) => {
           const on = dayKey(d) === dayKey(day);
           return (
-            <Pressable key={dayKey(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} onPress={() => setDay(d)} style={[chip(on), { width: 58, height: 72 }]}>
+            <Pressable key={dayKey(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} onPress={() => setDay(d)} style={[chip(on), { minWidth: 58, minHeight: 72, padding: 6 }]}>
               <Text style={[s.small, ink(on)]}>{d.toLocaleDateString('en-US', { weekday: 'short' })}</Text>
               <Text style={[s.number, ink(on)]}>{d.getDate()}</Text>
               <Text style={[s.small, ink(on)]}>{d.toLocaleDateString('en-US', { month: 'short' })}</Text>
@@ -103,8 +121,8 @@ export function DateSheet({ job, onSaved, onClose }: { job: JobSummary; onSaved:
           );
         })}
       </ScrollView>
-      <ScrollView style={{ maxHeight: 232, flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {[null, ...timeChoices(current)].map((m) => (
+      <ScrollView ref={timeList} onContentSizeChange={(_, height) => showTime(height)} style={{ maxHeight: 232, flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {times.map((m) => (
           <Pressable key={String(m)} accessibilityRole="button" accessibilityState={{ selected: time === m }} onPress={() => setTime(m)} style={[chip(time === m), { minHeight: 46, flexBasis: '31%', flexGrow: 1 }]}>
             <Text style={[{ fontSize: 16, fontWeight: '600' }, ink(time === m)]}>{m === null ? 'Any time' : formatTime(at(m))}</Text>
           </Pressable>
@@ -118,7 +136,7 @@ export function DateSheet({ job, onSaved, onClose }: { job: JobSummary; onSaved:
 
 /** What to tell people after a job moves. */
 export function movedMessage(job: JobSummary, warnings: string[]): string {
-  return warnings.length > 0 ? `${job.clientName} was moved. ${warnings.join('. ')}.` : `${job.clientName} has a new date.`;
+  return warnings.length > 0 ? `${job.clientName} was moved. ${warnings.map(plainWarning).join('. ')}.` : `${job.clientName} has a new date.`;
 }
 
 const s = StyleSheet.create({

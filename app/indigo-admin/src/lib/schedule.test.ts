@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canTake, chartHours, crewLine, dayKey, inSentence, placeBlocks, splitToday, timeChoices, weekStart, whenLabel } from './schedule.ts';
+import { canTake, chartHours, crewLine, dayKey, inSentence, placeBlocks, plainWarning, splitToday, timeChoices, weekStart, whenLabel } from './schedule.ts';
 import type { DayWorker, TodayJob } from './types.ts';
 
 const now = new Date(2026, 11, 30, 10, 40); // a Wednesday
@@ -43,14 +43,28 @@ test('availability counts on its own weekday only, and a job with no time ignore
   assert.equal(canTake(w, 'j', at(30, 0)).ok, true);
 });
 
-test('blocks that would overlap go on a second row and stay inside the chart', () => {
-  const blocks = placeBlocks([{ jobId: 'b', at: at(30, 10) }, { jobId: 'a', at: at(30, 8) }, { jobId: 'c', at: at(30, 17, 30) }], { from: 8, to: 18 }, 300, 96);
-  assert.deepEqual(blocks, [{ jobId: 'a', x: 0, row: 0 }, { jobId: 'b', x: 60, row: 1 }, { jobId: 'c', x: 204, row: 0 }]);
+test('blocks sit at their start time, and ones that would overlap go on a second row', () => {
+  const blocks = placeBlocks([{ jobId: 'b', at: at(30, 10) }, { jobId: 'a', at: at(30, 8) }, { jobId: 'c', at: at(30, 13) }], { from: 8, to: 18 }, 300, 96);
+  assert.deepEqual(blocks, [{ jobId: 'a', x: 0, row: 0 }, { jobId: 'b', x: 60, row: 1 }, { jobId: 'c', x: 150, row: 0 }]);
 });
 
-test('the chart stretches for early and late work', () => {
-  assert.deepEqual(chartHours([job('a')], [], at(30)), { from: 8, to: 18 });
-  assert.deepEqual(chartHours([job('a', { scheduledDate: at(30, 6, 30).toISOString() }), job('b', { scheduledDate: at(30, 19).toISOString() })], [], at(30)), { from: 6, to: 20 });
+test('the chart stretches so early and late jobs fit at their own time', () => {
+  assert.deepEqual(chartHours([job('a')], [], at(30), 0.3), { from: 8, to: 18 });
+  for (const [h, m] of [[6, 30], [15, 30], [17, 0], [20, 0]]) {
+    const range = chartHours([job('a', { scheduledDate: at(30, h, m).toISOString() })], [], at(30), 96 / 300);
+    const [block] = placeBlocks([{ jobId: 'a', at: at(30, h, m) }], range, 300, 96);
+    assert.ok(range.from <= h && block.x >= 0 && block.x + 96 <= 300, `${h}:${m} fits`);
+  }
+  // Someone's own time on a job counts too.
+  const w = worker({ assignments: [{ ...busy(17), jobId: 'a' }] });
+  assert.ok(chartHours([job('a')], [w], at(30), 0.3).to > 18);
+});
+
+test('server warnings read as plain sentences', () => {
+  assert.equal(plainWarning('Marisol: Worker is not available at this time on this day'), 'Marisol is not available at this time on this day');
+  assert.equal(plainWarning('Tess: Worker has another job within 2 hours of this time'), 'Tess has another job within 2 hours of this time');
+  assert.equal(plainWarning('Tess: Worker already assigned to another job on this date'), 'Tess is already assigned to another job on this date');
+  assert.equal(plainWarning('Tess: No connection. Check your signal.'), 'Tess: No connection. Check your signal.');
 });
 
 test('days, times and names', () => {

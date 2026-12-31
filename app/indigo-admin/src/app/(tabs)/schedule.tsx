@@ -32,9 +32,9 @@ export default function Schedule() {
   return (
     <Page title="Schedule" above={`${monthDay(first)} to ${monthDay(addDays(first, 6))}`} onRefresh={pull} refreshing={refreshing}>
       <View style={s.weekNav}>
-        <Button kind="quiet" label="Last week" accessibilityLabel="Previous week" style={s.navButton} onPress={() => move(-7)} />
+        <Button kind="quiet" label="Previous" accessibilityLabel="Previous week" style={s.navButton} onPress={() => move(-7)} />
         <Button kind="quiet" label="Today" style={s.navButton} onPress={() => setDay(dayKey(new Date()))} />
-        <Button kind="quiet" label="Next week" style={s.navButton} onPress={() => move(7)} />
+        <Button kind="quiet" label="Next" accessibilityLabel="Next week" style={s.navButton} onPress={() => move(7)} />
       </View>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {Array.from({ length: 7 }, (_, i) => addDays(first, i)).map((d) => {
@@ -45,9 +45,9 @@ export default function Schedule() {
           const count = n === 0 ? 'none' : `${n} ${n === 1 ? 'job' : 'jobs'}`;
           return (
             <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${week ? count : ''}`} onPress={() => setDay(key)} style={[s.day, { backgroundColor: on ? c.heading : c.card }]}>
-              <Text style={[s.weekday, ink]}>{d.toLocaleDateString('en-US', { weekday: 'short' })}</Text>
-              <Text style={[s.date, ink]}>{d.getDate()}</Text>
-              <Text style={[s.count, ink]}>{week ? count : ' '}</Text>
+              <Text maxFontSizeMultiplier={1.15} style={[s.weekday, ink]}>{d.toLocaleDateString('en-US', { weekday: 'short' })}</Text>
+              <Text maxFontSizeMultiplier={1.15} style={[s.date, ink]}>{d.getDate()}</Text>
+              <Text maxFontSizeMultiplier={1.15} style={[s.count, ink]}>{week ? count : ' '}</Text>
             </Pressable>
           );
         })}
@@ -87,9 +87,11 @@ function monthDay(d: Date): string {
 /** One row for each person: when they are available, and the jobs they have, at their start times. */
 function DayChart({ jobs, workers, day }: { jobs: JobSummary[]; workers: DayWorker[]; day: Date }) {
   const width = useWindowDimensions().width - 32 - 28; // page and card padding
-  const range = chartHours(jobs, workers, day);
+  const range = chartHours(jobs, workers, day, BLOCK.width / width);
   const unassigned = jobs.filter((j) => j.assignments.length === 0);
-  const hours = Array.from({ length: Math.ceil((range.to - range.from) / 2) }, (_, i) => range.from + i * 2);
+  const step = range.to - range.from > 12 ? 3 : 2;
+  const hours = Array.from({ length: Math.ceil((range.to - range.from) / step) }, (_, i) => range.from + i * step).filter((h) => h < 24);
+  const firstPm = hours.find((h) => h >= 12);
 
   const row = (key: string, name: string, info: string, rowJobs: { job: JobSummary; at: string }[], worker?: DayWorker) => {
     const blocks = placeBlocks(rowJobs.map((x) => ({ jobId: x.job.id, at: new Date(x.at) })), range, width, BLOCK.width);
@@ -125,7 +127,7 @@ function DayChart({ jobs, workers, day }: { jobs: JobSummary[]; workers: DayWork
         <View style={{ height: 16 }} accessible={false}>
           {hours.map((h) => (
             <Text key={h} style={[s.hour, { left: ((h - range.from) / (range.to - range.from)) * width }]}>
-              {h % 12 || 12}{h === range.from ? (h < 12 ? ' AM' : ' PM') : h === 12 ? ' PM' : ''}
+              {h % 12 || 12}{h === firstPm ? ' PM' : h === range.from ? ' AM' : ''}
             </Text>
           ))}
         </View>

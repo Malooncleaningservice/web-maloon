@@ -119,16 +119,26 @@ export function canTake(worker: DayWorker, jobId: string, when: Date): { ok: boo
   return { ok: true, why: 'No other jobs that day' };
 }
 
+/** "Marisol: Worker is not available…" from the server, as people would say it. */
+export function plainWarning(text: string): string {
+  return text.replace(/^([^:]+): Worker already/, '$1 is already').replace(/^([^:]+): Worker /, '$1 ');
+}
+
 export type Block = { jobId: string; x: number; row: number };
 
-/** The hours a day's chart covers: 8 to 6, stretched to fit earlier or later work. */
-export function chartHours(jobs: JobSummary[], workers: DayWorker[], day: Date): { from: number; to: number } {
-  const starts = jobs.map((j) => new Date(j.scheduledDate!)).filter(hasTime).map((d) => d.getHours());
+/**
+ * The hours a day's chart covers: 8 to 6, stretched to fit earlier or later work.
+ * `blockShare` is a block's share of the chart's width, so the last one fits without moving off its time.
+ */
+export function chartHours(jobs: JobSummary[], workers: DayWorker[], day: Date, blockShare: number): { from: number; to: number } {
+  const ids = new Set(jobs.map((j) => j.id));
+  const own = workers.flatMap((w) => w.assignments).filter((a) => ids.has(a.jobId)).map((a) => a.scheduledDate);
+  const starts = [...jobs.map((j) => j.scheduledDate), ...own].filter((x) => x !== null).map((x) => new Date(x)).filter(hasTime)
+    .map((d) => d.getHours() + d.getMinutes() / HOUR);
   const hours = workers.flatMap((w) => w.availability.filter((a) => a.dayOfWeek === day.getDay()));
-  return {
-    from: Math.min(8, ...starts, ...hours.map((a) => Math.floor(minutes(a.startTime) / HOUR))),
-    to: Math.max(18, ...starts.map((h) => h + 1), ...hours.map((a) => Math.ceil(minutes(a.endTime) / HOUR))),
-  };
+  const from = Math.min(8, ...starts.map(Math.floor), ...hours.map((a) => Math.floor(minutes(a.startTime) / HOUR)));
+  const to = Math.max(18, ...starts.map((h) => Math.ceil(from + (h - from) / (1 - blockShare))), ...hours.map((a) => Math.ceil(minutes(a.endTime) / HOUR)));
+  return { from, to };
 }
 
 /** Puts each job at its start time, on a lower row when it would cover the one before. */
@@ -138,7 +148,7 @@ export function placeBlocks(items: { jobId: string; at: Date }[], range: { from:
     .sort((a, b) => a.at.getTime() - b.at.getTime())
     .map(({ jobId, at }) => {
       const hour = hasTime(at) ? at.getHours() + at.getMinutes() / HOUR : range.from;
-      const x = Math.min(((hour - range.from) / (range.to - range.from)) * width, width - blockWidth);
+      const x = ((hour - range.from) / (range.to - range.from)) * width;
       let row = ends.findIndex((end) => end <= x);
       if (row === -1) row = ends.length;
       ends[row] = x + blockWidth + 2;
