@@ -20,7 +20,8 @@ export const GET: RequestHandler = apiHandler(async ({ locals }) => {
 						include: {
 							tasks: {
 								orderBy: { sortOrder: 'asc' },
-								include: { photos: true }
+								// Each url holds a whole image, too heavy for a list. One job at a time returns them.
+								include: { photos: { omit: { url: true } } }
 							}
 						}
 					},
