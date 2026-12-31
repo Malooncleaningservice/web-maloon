@@ -107,7 +107,7 @@ export default function JobScreen() {
               <View style={{ height: 1, backgroundColor: c.line }} />
               <Fact label="Crew" value={crewLine(job)} missing={job.assignments.length === 0} action={open ? (job.assignments.length ? 'Change' : 'Assign') : undefined} onPress={() => setSheet('assign')} />
             </View>
-            {moved ? <View accessibilityRole="alert" style={s.note}><Text style={s.noteText}>{moved}</Text></View> : null}
+            {moved && open ? <View accessibilityRole="alert" style={s.note}><Text style={s.noteText}>{moved}</Text></View> : null}
             {job.notes ? <View style={s.note}><Text style={s.noteText}>{job.notes}</Text></View> : null}
             {section('Before starting', job.startWithTasks, null)}
             {job.sections.map((x) => section(x.name, x.tasks, x.id))}
