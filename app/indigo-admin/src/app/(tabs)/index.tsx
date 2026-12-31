@@ -69,7 +69,7 @@ function JobRows({ jobs, now, withDay }: { jobs: TodayJob[]; now: Date; withDay?
         const at = job.completedAt ? new Date(job.completedAt) : null;
         return (
           <Pressable key={job.id} accessibilityRole="button" onPress={() => router.push(`/job/${job.id}`)} style={({ pressed }) => [s.row, { borderTopWidth: i ? 1 : 0, backgroundColor: pressed ? c.line : c.card }]}>
-            <Text style={s.time}>{withDay ? new Date(job.scheduledDate!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : timeLabel(job.scheduledDate)}</Text>
+            <Text maxFontSizeMultiplier={1.15} style={s.time}>{withDay ? new Date(job.scheduledDate!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : timeLabel(job.scheduledDate)}</Text>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[t.body, { fontWeight: '600' }]}>{job.clientName}</Text>
               <Text style={[t.sub, job.assignments.length === 0 && { color: c.attention }]}>{crewLine(job)}</Text>
@@ -98,7 +98,7 @@ const s = StyleSheet.create({
   covered: { backgroundColor: c.doneBg, borderRadius: 16, paddingVertical: 16, paddingHorizontal: 18 },
   coveredText: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: c.doneInk },
   row: { flexDirection: 'row', gap: 12, paddingVertical: 14, paddingLeft: 16, paddingRight: 14, borderTopColor: c.line },
-  time: { width: 70, fontSize: 15, lineHeight: 23, fontWeight: '700', color: c.heading, fontVariant: ['tabular-nums'] },
+  time: { width: 74, fontSize: 15, lineHeight: 23, fontWeight: '700', color: c.heading, fontVariant: ['tabular-nums'] },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
   track: { flex: 1, height: 6, borderRadius: 3, backgroundColor: c.line, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: c.primary },

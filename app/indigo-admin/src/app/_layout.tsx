@@ -1,5 +1,4 @@
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Loading, ToastProvider } from '@/components/ui';
@@ -11,7 +10,6 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
         <ToastProvider>
-          <StatusBar style="auto" />
           <Screens />
         </ToastProvider>
       </SessionProvider>
@@ -29,7 +27,7 @@ function Screens() {
     );
   }
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.ground } }}>
+    <Stack screenOptions={{ headerShown: false, statusBarStyle: 'dark', contentStyle: { backgroundColor: c.ground } }}>
       <Stack.Protected guard={state.status === 'signedIn'}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="job/[id]" />

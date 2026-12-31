@@ -31,7 +31,7 @@ export default function Setup() {
     <Entry title="Welcome" intro="Choose the email and password you’ll sign in with from now on.">
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" autoComplete="email" />
       <Field label="Password, at least 8 characters" value={password} onChangeText={setPassword} secureTextEntry textContentType="newPassword" autoComplete="new-password" />
-      <Field label="Password again" value={again} onChangeText={setAgain} secureTextEntry textContentType="newPassword" autoComplete="new-password" />
+      <Field label="Password again" value={again} onChangeText={setAgain} secureTextEntry textContentType="newPassword" autoComplete="new-password" returnKeyType="go" onSubmitEditing={() => !busy && submit()} />
       <ErrorText text={error} />
       <Button label="Save and continue" busy={busy} onPress={submit} />
       <Button kind="quiet" label="Sign out" disabled={busy} onPress={() => signOut().catch((e: Error) => setError(e.message))} />
