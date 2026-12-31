@@ -54,6 +54,16 @@ npm run preview      # preview production build locally
 npm run db:push      # sync Prisma schema to database
 ```
 
+## Alerts to the iPhone apps
+
+`src/lib/server/alerts.ts` decides who hears about what, and `push.ts` sends it
+through Expo's push service. Alerts never hold up or undo a change. They show on
+locked phones and pass through Expo and Apple, so keep addresses, notes, prices
+and W-9 details out of them.
+
+Nothing needs setting up here. If "enhanced security for push notifications" is
+turned on in the Expo account, set `EXPO_ACCESS_TOKEN` on Railway.
+
 ## Agent access (Ada / AgentSam)
 
 `GET /api/integrations/agentsam/snapshot` returns a read-only JSON snapshot for

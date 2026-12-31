@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { AssignSheet } from '@/components/sheets';
 import { Button, Empty, Group, Loading, Page, StaleNotice, t, useToast } from '@/components/ui';
+import { useAlertsOff } from '@/lib/alerts';
 import { api } from '@/lib/api';
 import { crewLine, dayLabel, formatTime, inSentence, splitToday, taskCount, timeLabel, whenLabel } from '@/lib/schedule';
 import { useMe, useSession } from '@/lib/session';
@@ -16,6 +17,7 @@ export default function Today() {
   const { signOut } = useSession();
   const me = useMe();
   const toast = useToast();
+  const alertsOff = useAlertsOff();
   const [assigning, setAssigning] = useState('');
   const now = new Date();
 
@@ -33,6 +35,12 @@ export default function Today() {
         {today.length > 0 ? <JobRows jobs={today} now={now} /> : <Empty text="Nothing is scheduled today." />}
       </Group>
       {earlier.length > 0 ? <Group title="Unfinished from earlier days"><JobRows jobs={earlier} now={now} withDay /></Group> : null}
+      {alertsOff ? (
+        <View style={[t.card, { padding: 16, gap: 14 }]}>
+          <Text style={t.body}>Alerts are off, so you won’t hear when a job is finished or Ada changes something.</Text>
+          <Button kind="quiet" label="Turn on in Settings" onPress={() => Linking.openSettings()} />
+        </View>
+      ) : null}
       <View style={s.account}>
         <Text style={[t.sub, { flex: 1 }]}>Signed in as {me?.displayName || me?.email}</Text>
         <Pressable accessibilityRole="button" onPress={() => signOut().catch((e: Error) => toast(e.message))} style={{ minHeight: 44, justifyContent: 'center' }}>

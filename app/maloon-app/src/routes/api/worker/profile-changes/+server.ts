@@ -3,6 +3,7 @@ import { json } from '@sveltejs/kit';
 import { createAdminNotification } from '$lib/auth';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
+import { alertProfileRequest } from '$lib/server/alerts';
 
 // Submit a critical field change (firstName, lastName, w9*) for admin approval.
 export const POST: RequestHandler = apiHandler(async ({ request, locals }) => {
@@ -43,6 +44,8 @@ export const POST: RequestHandler = apiHandler(async ({ request, locals }) => {
 		`${wn} requested a change to "${field}"`,
 		`/personnel/${workerId}`
 	);
+
+	alertProfileRequest(workerId, field.startsWith('w9') ? 'w9' : 'name');
 
 	return json(change, { status: 201 });
 });

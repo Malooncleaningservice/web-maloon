@@ -2,6 +2,7 @@ import { prisma } from '$lib/prisma';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
+import { alertJobFinished } from '$lib/server/alerts';
 
 export const GET: RequestHandler = apiHandler(async ({ params, locals }) => {
 	const workerId = locals.user?.workerId;
@@ -92,5 +93,6 @@ export const PATCH: RequestHandler = apiHandler(async ({ params, locals, request
 			completedAt: status === 'completed' ? new Date() : null,
 		}
 	});
+	if (status === 'completed') alertJobFinished(updated.id, locals.user);
 	return json(updated);
 });

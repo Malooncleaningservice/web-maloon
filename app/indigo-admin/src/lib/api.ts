@@ -51,6 +51,8 @@ export const api = {
   signIn: (email: string, password: string) => send('POST', '/api/auth/login', { email, password }),
   finishSetup: (email: string, password: string) => send('POST', '/api/auth/setup', { email, password }),
   signOut: () => send('POST', '/api/auth/logout', {}),
+  /** Says where to send this person's alerts. Signing out removes it. */
+  addPhone: (token: string) => send('POST', '/api/push-devices', { token, app: 'admin' }),
 
   today: () => request<Today>('/api/dashboard/stats'),
   day: (date: string) => request<Dispatch>(`/api/dispatch?date=${date}`),

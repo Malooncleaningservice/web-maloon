@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, ErrorText, Field, Group, Loading, Page, StaleNotice, t, useToast } from '@/components/ui';
+import { useAlertsOff } from '@/lib/alerts';
 import { api } from '@/lib/api';
 import { useSession, useWorker } from '@/lib/session';
 import { c } from '@/lib/theme';
@@ -21,6 +22,7 @@ export default function Profile() {
   const { signOut } = useSession();
   const toast = useToast();
   const [editing, setEditing] = useState<Key | null>(null);
+  const alertsOff = useAlertsOff();
   const [leaving, setLeaving] = useState(false);
   const load = useCallback(async () => {
     const [profile, changes] = await Promise.all([api.profile(), api.profileChanges()]);
@@ -52,6 +54,12 @@ export default function Profile() {
           </Group>
         </>
       ) : <Loading error={error} onRetry={reload} />}
+      {alertsOff ? (
+        <View style={[t.card, { padding: 16, gap: 14 }]}>
+          <Text style={t.body}>Alerts are off, so you won’t hear about new or changed jobs.</Text>
+          <Button kind="quiet" label="Turn on in Settings" onPress={() => Linking.openSettings()} />
+        </View>
+      ) : null}
       <Button kind="quiet" label="Sign out" busy={leaving} onPress={leave} />
       {editing && data ? (
         <Edit

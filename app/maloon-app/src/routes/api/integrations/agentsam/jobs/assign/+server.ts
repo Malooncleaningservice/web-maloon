@@ -1,4 +1,5 @@
 import { WriteError, agentWrite, checkNotStale, dateTime, text } from '$lib/server/agent-writes';
+import { alertAssigned } from '$lib/server/alerts';
 import { findAssignmentProblem, lockJobAndWorker } from '$lib/server/assignments';
 import { toLocalIso } from '$lib/server/business-time';
 
@@ -48,6 +49,7 @@ export const POST = agentWrite({
 			after: { jobId, workerId, scheduledDate: when && toLocalIso(when) },
 			warnings: when ? [] : ['Job has no date, so clashes and availability were not checked'],
 			updatedAt: job.updatedAt,
+			afterSave: () => alertAssigned(jobId, workerId),
 		};
 	},
 });

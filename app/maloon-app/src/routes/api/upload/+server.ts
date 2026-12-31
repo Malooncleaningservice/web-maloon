@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';
 import { prisma } from '$lib/prisma';
 import { apiHandler } from '$lib/api-error';
+import { alertProfileRequest } from '$lib/server/alerts';
 import { processTaskPhoto } from '$lib/image';
 import {
 	reverseGeocode,
@@ -46,6 +47,7 @@ export const POST: RequestHandler = apiHandler(async ({ request, url, locals }: 
 				w9FileUrl: dataUrl,
 			}
 		});
+		if (!isAdmin) alertProfileRequest(workerIdParam, 'w9');
 		return json({ success: true, url: dataUrl, fileName: file.name });
 	}
 

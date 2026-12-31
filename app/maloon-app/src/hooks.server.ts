@@ -93,6 +93,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 				} : null,
 			};
 			event.locals.sessionToken = token;
+			event.locals.sessionId = user.sessionId;
 		}
 	}
 

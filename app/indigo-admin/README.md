@@ -28,10 +28,10 @@ Before you commit, run `npm run typecheck` and `npm test`.
 - The assign sheet explains why someone can't take a job: their hours, or another job within 2 hours. The server checks the same rules and has the final say.
 - Moving a job to a time that doesn't suit its crew is allowed, with a warning.
 - A job can be finished once every task is done. The app warns about missing photos and prep items but doesn't stop you. A finished job can't be reopened.
+- Alerts: finished jobs, name changes and W-9s waiting for you, and each change Ada saves. You aren't alerted about a job you finish yourself.
 - Times show in the phone's time zone.
 
 ## Not in this version
 
 - Writing new quotes, the price catalog, editing tasks and W-9 review, which stay on the website.
-- Alerts. The server doesn't send any yet.
 - Working without a signal.

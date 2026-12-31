@@ -5,6 +5,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { apiHandler } from '$lib/api-error';
 import { geocodeAddress } from '$lib/geo';
+import { alertJobChange, alertJobDeleted, alertJobFinished } from '$lib/server/alerts';
 import { lockJobAndWorker, moveAssignments } from '$lib/server/assignments';
 import { VALID_STATUS_TRANSITIONS } from '$lib/server/job-status';
 
@@ -31,7 +32,7 @@ export const GET: RequestHandler = apiHandler(async ({ params }) => {
 	return json(job);
 });
 
-export const PATCH: RequestHandler = apiHandler(async ({ params, request }) => {
+export const PATCH: RequestHandler = apiHandler(async ({ params, request, locals }) => {
 	const data = await request.json();
 
 	const updateData: any = {};
@@ -93,20 +94,31 @@ export const PATCH: RequestHandler = apiHandler(async ({ params, request }) => {
 		updateData.completedAt = data.status === 'completed' ? new Date() : null;
 	}
 
-	return prisma.$transaction(async (tx: any) => {
+	const saved = await prisma.$transaction(async (tx: any) => {
 		const jobId = params.id!;
 		await lockJobAndWorker(tx, jobId);
-		const before = await tx.job.findUnique({ where: { id: jobId }, select: { scheduledDate: true } });
-		if (!before) return json({ error: 'Job not found' }, { status: 404 });
+		const before = await tx.job.findUnique({ where: { id: jobId }, select: { scheduledDate: true, status: true } });
+		if (!before) return null;
 
 		const job = await tx.job.update({ where: { id: jobId }, data: updateData });
 		const moved = (job.scheduledDate?.getTime() ?? null) !== (before.scheduledDate?.getTime() ?? null);
 		const warnings = moved ? await moveAssignments(tx, jobId, before.scheduledDate, job.scheduledDate) : [];
-		return json({ ...job, warnings });
+		return { before, job, warnings };
 	});
+	if (!saved) return json({ error: 'Job not found' }, { status: 404 });
+
+	const { before, job, warnings } = saved;
+	alertJobChange(job.id, before, job);
+	if (before.status !== 'completed' && job.status === 'completed') alertJobFinished(job.id, locals.user);
+	return json({ ...job, warnings });
 });
 
 export const DELETE: RequestHandler = apiHandler(async ({ params }) => {
+	// Read first: afterwards nothing says who was on the job.
+	const gone = await prisma.job.findUnique({
+		where: { id: params.id },
+		select: { clientName: true, status: true, scheduledDate: true, assignments: { select: { workerId: true } } }
+	});
 	await prisma.$transaction(async (tx: typeof prisma) => {
 		await tx.jobAssignment.deleteMany({ where: { jobId: params.id } });
 		await tx.startWithTask.deleteMany({ where: { jobId: params.id } });
@@ -123,5 +135,6 @@ export const DELETE: RequestHandler = apiHandler(async ({ params }) => {
 		});
 		await tx.job.delete({ where: { id: params.id } });
 	});
+	if (gone) alertJobDeleted(gone);
 	return json({ success: true });
 });

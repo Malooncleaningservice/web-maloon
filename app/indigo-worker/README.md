@@ -30,9 +30,9 @@ Before you commit, run `npm run typecheck` and `npm test`.
 - First-time staff sign in with the `MLN-` code from the office, then choose an email and password.
 - Photos only work within 150 meters of the job. The app checks first, and the server checks again.
 - A job can be finished once every task, prep item and required photo is done, the same rule the server applies.
+- Alerts: a new job, a new time, a cancelled job, a job that is back on, and being taken off a job. Jobs from earlier days don't cause any.
 
 ## Not in this version
 
-- Alerts for new jobs. The server doesn't send any yet.
 - W-9 forms, which stay on the website.
 - Working without a signal. Changes made offline are undone with a message.

@@ -1,5 +1,6 @@
 import { prisma } from '$lib/prisma';
 import { parseDateTime } from '$lib/server/business-time';
+import { alertAssigned, alertUnassigned } from '$lib/server/alerts';
 import { findAssignmentProblem, lockJobAndWorker } from '$lib/server/assignments';
 import { workerName } from '$lib/server/worker-fields';
 import { json } from '@sveltejs/kit';
@@ -18,7 +19,7 @@ export const POST: RequestHandler = apiHandler(async ({ params, request }) => {
 	const { workerId, scheduledDate } = await request.json();
 	const jobId = params.id!;
 
-	return prisma.$transaction(async (tx: any) => {
+	const response = await prisma.$transaction(async (tx: any) => {
 		await lockJobAndWorker(tx, jobId, workerId);
 
 		const job = await tx.job.findUnique({ where: { id: jobId }, select: { scheduledDate: true } });
@@ -40,6 +41,8 @@ export const POST: RequestHandler = apiHandler(async ({ params, request }) => {
 		});
 		return json(assignment, { status: 201 });
 	});
+	if (response.ok) alertAssigned(jobId, workerId);
+	return response;
 });
 
 export const DELETE: RequestHandler = apiHandler(async ({ params, request }) => {
@@ -47,12 +50,13 @@ export const DELETE: RequestHandler = apiHandler(async ({ params, request }) => 
 
 	const assignment = await prisma.jobAssignment.findUnique({
 		where: { id: assignmentId },
-		select: { jobId: true }
+		select: { jobId: true, workerId: true }
 	});
 	if (!assignment || assignment.jobId !== params.id) {
 		return json({ error: 'Assignment not found' }, { status: 404 });
 	}
 
 	await prisma.jobAssignment.delete({ where: { id: assignmentId } });
+	alertUnassigned(assignment.jobId, assignment.workerId);
 	return json({ success: true });
 });
