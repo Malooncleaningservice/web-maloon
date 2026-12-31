@@ -12,10 +12,11 @@ npm run ios                       # simulator
 npx expo run:ios --device         # a phone plugged in to the Mac
 ```
 
-The app uses the live Indigo server unless you name another one, so changes you make in it are real. To use a local copy of the server:
+The app uses the live Indigo server unless you name another one, so changes you make in it are real. To try it with made-up jobs, run the sample server in one terminal and the app in another, then sign in as `office@example.com` with the password `sample-pass`:
 
 ```sh
-EXPO_PUBLIC_INDIGO_URL=http://localhost:3000 npm run ios
+npm run sample-server
+EXPO_PUBLIC_INDIGO_URL=http://localhost:4400 npm run ios
 ```
 
 Before you commit, run `npm run typecheck` and `npm test`.
