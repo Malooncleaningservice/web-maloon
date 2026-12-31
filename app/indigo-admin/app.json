@@ -18,6 +18,11 @@
     "web": {
       "output": "single"
     },
+    "extra": {
+      "eas": {
+        "projectId": "faba1162-808e-4c79-a8c4-b1865cc3a83c"
+      }
+    },
     "plugins": [
       "expo-router",
       "expo-notifications",
