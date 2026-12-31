@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.ts';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Icon } from './icons';
@@ -9,11 +10,11 @@ import type { Job } from '@/lib/types';
 function statusLine(job: Job, now: Date): { text: string; color: string } {
   if (job.status === 'completed') {
     const at = job.completedAt ? new Date(job.completedAt) : null;
-    return { text: at ? `${dayLabel(at, now)}, finished at ${formatTime(at)}` : 'Finished', color: c.done };
+    return { text: at ? tr('{day}, finished at {time}', { day: dayLabel(at, now), time: formatTime(at) }) : tr('Finished'), color: c.done };
   }
   if (job.status === 'in_progress') {
     const p = progress(job);
-    return { text: p.total ? `In progress, ${p.done} of ${p.total} tasks` : 'In progress', color: c.primary };
+    return { text: p.total ? tr('In progress, {done} of {total} tasks', { done: p.done, total: p.total }) : tr('In progress'), color: c.primary };
   }
   return { text: whenLabel(job, now), color: c.heading };
 }

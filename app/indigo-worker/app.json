@@ -23,7 +23,11 @@
       "expo-notifications",
       [
         "expo-splash-screen",
-        { "image": "./assets/icon.png", "imageWidth": 120, "backgroundColor": "#3f51b5" }
+        {
+          "image": "./assets/icon.png",
+          "imageWidth": 120,
+          "backgroundColor": "#3f51b5"
+        }
       ],
       [
         "expo-camera",
@@ -39,7 +43,25 @@
         {
           "locationWhenInUsePermission": "Indigo checks that you are at the job when you take a task photo."
         }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "es"
+            ],
+            "android": [
+              "en",
+              "es"
+            ]
+          }
+        }
       ]
-    ]
+    ],
+    "locales": {
+      "es": "./locales/es.json"
+    }
   }
 }

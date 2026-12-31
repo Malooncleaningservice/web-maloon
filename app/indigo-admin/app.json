@@ -28,6 +28,21 @@
           "imageWidth": 120,
           "backgroundColor": "#1a237e"
         }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "es"
+            ],
+            "android": [
+              "en",
+              "es"
+            ]
+          }
+        }
       ]
     ]
   }

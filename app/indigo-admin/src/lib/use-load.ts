@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts';
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -18,7 +19,7 @@ export function useLoad<T>(load: () => Promise<T>) {
         setError('');
       }
     } catch (e) {
-      if (mine === latest.current) setError(e instanceof Error ? e.message : 'Something went wrong.');
+      if (mine === latest.current) setError(e instanceof Error ? e.message : tr('Something went wrong.'));
     }
   }, [load]);
 

@@ -1,3 +1,4 @@
+import { tr } from '../../lib/i18n.ts';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
@@ -17,9 +18,9 @@ export default function TabLayout() {
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600', lineHeight: 16 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: ({ color }) => <Icon name="home" color={String(color)} /> }} />
-      <Tabs.Screen name="jobs" options={{ title: 'Jobs', tabBarIcon: ({ color }) => <Icon name="list" color={String(color)} /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: ({ color }) => <Icon name="person" color={String(color)} /> }} />
+      <Tabs.Screen name="index" options={{ title: tr('Today'), tabBarIcon: ({ color }) => <Icon name="home" color={String(color)} /> }} />
+      <Tabs.Screen name="jobs" options={{ title: tr('Jobs'), tabBarIcon: ({ color }) => <Icon name="list" color={String(color)} /> }} />
+      <Tabs.Screen name="profile" options={{ title: tr('Profile'), tabBarIcon: ({ color }) => <Icon name="person" color={String(color)} /> }} />
     </Tabs>
   );
 }

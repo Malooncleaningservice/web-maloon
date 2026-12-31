@@ -9,7 +9,9 @@ const spanish: Record<string, string> = es;
 
 export function translate(lang: Lang | undefined, english: string, vars?: Record<string, unknown>): string {
 	const text = lang === 'es' ? (spanish[english] ?? english) : english;
-	return vars ? text.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? String(vars[name]) : all)) : text;
+	const filled = vars ? text.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? String(vars[name]) : all)) : text;
+	// Spanish says "a la 1:00", and "a las" for every other hour.
+	return lang === 'es' ? filled.replace(/\b(a|A) las (?=1:)/g, '$1 la ') : filled;
 }
 
 /** The person's own choice first, then the first language their device asks for that we have. */

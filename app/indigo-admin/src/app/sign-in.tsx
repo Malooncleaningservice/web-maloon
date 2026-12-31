@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n.ts';
 import { useState } from 'react';
 import { Entry } from '@/components/entry';
 import { Button, ErrorText, Field } from '@/components/ui';
@@ -26,11 +27,11 @@ export default function SignIn() {
   }
 
   return (
-    <Entry title="Indigo Admin" intro="Sign in with the email and password you use on the Indigo website.">
-      <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" autoComplete="email" />
-      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry textContentType="password" autoComplete="current-password" onSubmitEditing={() => ready && submit()} />
+    <Entry title="Indigo Admin" intro={tr('Sign in with the email and password you use on the Indigo website.')}>
+      <Field label={tr('Email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" autoComplete="email" />
+      <Field label={tr('Password')} value={password} onChangeText={setPassword} secureTextEntry textContentType="password" autoComplete="current-password" onSubmitEditing={() => ready && submit()} />
       <ErrorText text={error || (busy ? '' : notice ?? '')} />
-      <Button label="Sign in" busy={busy} disabled={!ready} kind={ready ? 'primary' : 'blocked'} onPress={submit} />
+      <Button label={tr('Sign in')} busy={busy} disabled={!ready} kind={ready ? 'primary' : 'blocked'} onPress={submit} />
     </Entry>
   );
 }

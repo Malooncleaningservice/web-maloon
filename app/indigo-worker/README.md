@@ -25,6 +25,7 @@ Before you commit, run `npm run typecheck` and `npm test`.
 
 ## How it works
 
+- English and Spanish, following the phone's language. `src/lib/es.ts` holds the Spanish, keyed by the English, and a test fails if a new `tr()` string has none. To try it in a simulator, change the language in the simulator's Settings.
 - `src/app` holds the screens. `src/lib/jobs.ts` holds the rules about jobs, and `src/lib/api.ts` every call to the server.
 - Signing in keeps the server's session cookie, which lasts 7 days. After that the app asks people to sign in again.
 - First-time staff sign in with the `MLN-` code from the office, then choose an email and password.

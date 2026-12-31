@@ -40,6 +40,10 @@ There are two kinds of login.
 
 The **Role** on a worker's record (Worker, Supervisor or Admin) is only a label. Every login created in Personnel is a worker login, even when the role says Admin or Supervisor. Admin logins cannot be created inside Indigo.
 
+## Language
+
+Indigo is in English and Spanish. On the website, the **Español** / **English** button at the top switches, and the choice is remembered on that device. Until someone picks, it follows the browser's language. The iPhone apps follow the phone's language. Text people type, such as job names, tasks and notes, is not translated. Button and screen names in this guide are the English ones.
+
 ## Signing in
 
 The sign-in page has two tabs.

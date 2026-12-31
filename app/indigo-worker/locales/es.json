@@ -1,0 +1,4 @@
+{
+  "NSCameraUsageDescription": "Indigo usa la cámara para tomar fotos de las tareas terminadas.",
+  "NSLocationWhenInUseUsageDescription": "Indigo comprueba que estás en el trabajo cuando tomas una foto de una tarea."
+}

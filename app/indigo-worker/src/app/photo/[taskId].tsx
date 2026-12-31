@@ -1,3 +1,4 @@
+import { tr } from '../../lib/i18n.ts';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -59,7 +60,7 @@ export default function PhotoScreen() {
       const picture = await camera.current?.takePictureAsync({ quality: 0.7 });
       if (picture) setShot({ uri: picture.uri, takenAt: new Date() });
     } catch {
-      toast('The photo didn’t work. Try again.');
+      toast(tr('The photo didn’t work. Try again.'));
     }
     setBusy(false);
   }
@@ -92,7 +93,7 @@ export default function PhotoScreen() {
     }
   }
 
-  const title = task?.description ?? 'Photo';
+  const title = task?.description ?? tr('Photo');
 
   if (shot) {
     return (
@@ -100,20 +101,20 @@ export default function PhotoScreen() {
         <View style={{ flex: 1, paddingTop: top + 16, paddingBottom: bottom + 16, paddingHorizontal: 16, gap: 16 }}>
           <Text accessibilityRole="header" style={s.title}>{title}</Text>
           <View style={s.frame}>
-            <Image source={{ uri: shot.uri }} resizeMode="cover" accessibilityLabel="The photo you took" style={StyleSheet.absoluteFill} />
+            <Image source={{ uri: shot.uri }} resizeMode="cover" accessibilityLabel={tr('The photo you took')} style={StyleSheet.absoluteFill} />
             <View style={s.stamp}>
               <Text style={s.stampText}>{me.firstName} {me.lastName}, {formatTime(shot.takenAt)}</Text>
               <Text style={s.stampText}>{job?.address}</Text>
             </View>
           </View>
           <View style={{ gap: 6 }}>
-            <Text style={{ fontSize: 15, lineHeight: 20, color: c.onDark }}>Note for the office, if you need one</Text>
-            <TextInput accessibilityLabel="Note for the office" value={note} onChangeText={setNote} editable={!busy && !uploaded.current} returnKeyType="done" style={s.input} />
+            <Text style={{ fontSize: 15, lineHeight: 20, color: c.onDark }}>{tr('Note for the office, if you need one')}</Text>
+            <TextInput accessibilityLabel={tr('Note for the office')} value={note} onChangeText={setNote} editable={!busy && !uploaded.current} returnKeyType="done" style={s.input} />
           </View>
           {error ? <Text accessibilityRole="alert" style={{ fontSize: 16, lineHeight: 22, color: '#ffffff' }}>{error}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button kind="onDarkQuiet" label="Retake" style={{ flex: 1 }} disabled={busy || uploaded.current} onPress={() => { setShot(null); setReady(false); setError(''); }} />
-            <Button kind="onDark" label={error ? 'Try again' : 'Use photo'} style={{ flex: 1 }} busy={busy} onPress={use} />
+            <Button kind="onDarkQuiet" label={tr('Retake')} style={{ flex: 1 }} disabled={busy || uploaded.current} onPress={() => { setShot(null); setReady(false); setError(''); }} />
+            <Button kind="onDark" label={error ? tr('Try again') : tr('Use photo')} style={{ flex: 1 }} busy={busy} onPress={use} />
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -125,7 +126,7 @@ export default function PhotoScreen() {
     <View style={{ flex: 1, backgroundColor: c.camera, paddingTop: top, paddingBottom: bottom + 16 }}>
       <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingRight: 16 }}>
-          <Text style={{ fontSize: 17, color: c.onDark }}>Cancel</Text>
+          <Text style={{ fontSize: 17, color: c.onDark }}>{tr('Cancel')}</Text>
         </Pressable>
         <Text accessibilityRole="header" style={s.title}>{title}</Text>
       </View>
@@ -139,11 +140,11 @@ export default function PhotoScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Icon name="pin" color="#ffffff" size={20} />
             <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 22, color: '#ffffff' }}>
-              {job?.latitude == null ? job?.address : `You’re at ${job.address}`}
+              {job?.latitude == null ? job?.address : tr('You’re at {address}', { address: job.address })}
             </Text>
           </View>
           <Pressable
-            accessibilityRole="button" accessibilityLabel="Take photo" disabled={!ready || busy} onPress={snap}
+            accessibilityRole="button" accessibilityLabel={tr('Take photo')} disabled={!ready || busy} onPress={snap}
             style={({ pressed }) => [s.shutter, { opacity: !ready || busy || pressed ? 0.6 : 1 }]}
           />
         </View>
@@ -156,36 +157,36 @@ export default function PhotoScreen() {
 function Blocked({ place, job, cameraNeeded, cameraAsked, onCheck, onCamera }: {
   place: Place; job: Job | null; cameraNeeded: boolean; cameraAsked: boolean; onCheck: () => void; onCamera: () => void;
 }) {
-  const settings = Platform.OS === 'web' ? null : <Button kind="onDark" label="Open Settings" onPress={() => Linking.openSettings()} />;
+  const settings = Platform.OS === 'web' ? null : <Button kind="onDark" label={tr('Open Settings')} onPress={() => Linking.openSettings()} />;
   if (place.step === 'looking') {
-    return <View style={{ gap: 14 }}><ActivityIndicator color="#ffffff" /><Text style={[s.explain, { textAlign: 'center' }]}>Checking that you’re at the job</Text></View>;
+    return <View style={{ gap: 14 }}><ActivityIndicator color="#ffffff" /><Text style={[s.explain, { textAlign: 'center' }]}>{tr('Checking that you’re at the job')}</Text></View>;
   }
   if (place.step === 'far') {
     return (
-      <Explain title="You’re too far from the job to take this photo" text={`Photos only work within about 500 feet of ${job?.address ?? 'the job'}. Move closer, then check again.`}>
-        <Button kind="onDark" label="Check my location again" onPress={onCheck} />
+      <Explain title={tr('You’re too far from the job to take this photo')} text={tr('Photos only work within about 500 feet of {place}. Move closer, then check again.', { place: job?.address ?? tr('the job') })}>
+        <Button kind="onDark" label={tr('Check my location again')} onPress={onCheck} />
       </Explain>
     );
   }
   if (place.step === 'blocked') {
     return (
-      <Explain title="Indigo needs your location for photos" text="It shows the office that the photo was taken at the job. Turn on Location for Indigo in Settings, then check again.">
-        {settings}<Button kind="onDarkQuiet" label="Check again" onPress={onCheck} />
+      <Explain title={tr('Indigo needs your location for photos')} text={tr('It shows the office that the photo was taken at the job. Turn on Location for Indigo in Settings, then check again.')}>
+        {settings}<Button kind="onDarkQuiet" label={tr('Check again')} onPress={onCheck} />
       </Explain>
     );
   }
   if (place.step === 'failed') {
     return (
-      <Explain title="Your location didn’t come through" text="Check your signal, or step near a window or outside, then try again.">
-        <Button kind="onDark" label="Try again" onPress={onCheck} />
+      <Explain title={tr('Your location didn’t come through')} text={tr('Check your signal, or step near a window or outside, then try again.')}>
+        <Button kind="onDark" label={tr('Try again')} onPress={onCheck} />
       </Explain>
     );
   }
   if (!cameraNeeded) return null;
   return cameraAsked ? (
-    <Explain title="Indigo can’t use the camera" text="Turn on Camera for Indigo in Settings.">{settings}</Explain>
+    <Explain title={tr('Indigo can’t use the camera')} text={tr('Turn on Camera for Indigo in Settings.')}>{settings}</Explain>
   ) : (
-    <Explain title="This task needs a photo" text="Indigo will ask to use your camera."><Button kind="onDark" label="Continue" onPress={onCamera} /></Explain>
+    <Explain title={tr('This task needs a photo')} text={tr('Indigo will ask to use your camera.')}><Button kind="onDark" label={tr('Continue')} onPress={onCamera} /></Explain>
   );
 }
 

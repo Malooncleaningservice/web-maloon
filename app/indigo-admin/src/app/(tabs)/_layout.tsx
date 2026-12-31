@@ -1,3 +1,4 @@
+import { tr } from '../../lib/i18n.ts';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
@@ -17,10 +18,10 @@ export default function TabLayout() {
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600', lineHeight: 16 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: ({ color }) => <Icon name="today" color={String(color)} /> }} />
-      <Tabs.Screen name="schedule" options={{ title: 'Schedule', tabBarIcon: ({ color }) => <Icon name="calendar" color={String(color)} /> }} />
-      <Tabs.Screen name="quotes" options={{ title: 'Quotes', tabBarIcon: ({ color }) => <Icon name="quote" color={String(color)} /> }} />
-      <Tabs.Screen name="crew" options={{ title: 'Crew', tabBarIcon: ({ color }) => <Icon name="crew" color={String(color)} /> }} />
+      <Tabs.Screen name="index" options={{ title: tr('Today'), tabBarIcon: ({ color }) => <Icon name="today" color={String(color)} /> }} />
+      <Tabs.Screen name="schedule" options={{ title: tr('Schedule'), tabBarIcon: ({ color }) => <Icon name="calendar" color={String(color)} /> }} />
+      <Tabs.Screen name="quotes" options={{ title: tr('Quotes'), tabBarIcon: ({ color }) => <Icon name="quote" color={String(color)} /> }} />
+      <Tabs.Screen name="crew" options={{ title: tr('Crew'), tabBarIcon: ({ color }) => <Icon name="crew" color={String(color)} /> }} />
     </Tabs>
   );
 }

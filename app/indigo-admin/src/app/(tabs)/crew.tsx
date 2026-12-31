@@ -1,3 +1,4 @@
+import { tr } from '../../lib/i18n.ts';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icons';
@@ -16,7 +17,7 @@ export default function Crew() {
   const { data, error, reload, refreshing, pull } = useLoad(load);
   const [busy, setBusy] = useState('');
   const toast = useToast();
-  if (!data) return <Page title="Crew" above=" "><Loading error={error} onRetry={reload} /></Page>;
+  if (!data) return <Page title={tr('Crew')} above=" "><Loading error={error} onRetry={reload} /></Page>;
 
   const jobsOf = (id: string) => data.today.workers.find((w) => w.id === id)?.assignments ?? [];
   const working = data.workers.filter((w) => jobsOf(w.id).some((a) => a.status === 'in_progress')).length;
@@ -28,7 +29,8 @@ export default function Crew() {
     setBusy(change.id);
     try {
       await api.decideChange(change.id, status);
-      toast(status === 'approved' ? `Approved. ${change.worker.firstName} will see it in Indigo.` : `Declined. ${change.worker.firstName} will see it in Indigo.`);
+      const name = change.worker.firstName;
+      toast(status === 'approved' ? tr('Approved. {name} will see it in Indigo.', { name }) : tr('Declined. {name} will see it in Indigo.', { name }));
     } catch (e) {
       toast((e as Error).message);
     }
@@ -37,38 +39,38 @@ export default function Crew() {
   }
 
   return (
-    <Page title="Crew" above={`${working} of ${data.workers.length} on a job now`} onRefresh={pull} refreshing={refreshing}>
+    <Page title={tr('Crew')} above={tr('{n} of {total} on a job now', { n: working, total: data.workers.length })} onRefresh={pull} refreshing={refreshing}>
       <StaleNotice error={error} />
       {names.length + w9.length > 0 ? (
-        <Group title="Waiting on you">
+        <Group title={tr('Waiting on you')}>
           {names.map((x) => (
             <View key={x.id} style={[t.card, { padding: 16, gap: 14 }]}>
               <View style={{ gap: 4 }}>
-                <Text style={[t.body, { fontWeight: '600' }]}>{x.worker.firstName} {x.worker.lastName} wants to change their {x.field === 'firstName' ? 'first' : 'last'} name</Text>
-                <Text style={s.change}>From {x.oldValue || x.worker[x.field as 'firstName' | 'lastName']}</Text>
-                <Text style={s.change}>To <Text style={{ fontWeight: '700', color: c.ink }}>{x.newValue}</Text></Text>
+                <Text style={[t.body, { fontWeight: '600' }]}>{x.field === 'firstName' ? tr('{name} wants to change their first name', { name: `${x.worker.firstName} ${x.worker.lastName}` }) : tr('{name} wants to change their last name', { name: `${x.worker.firstName} ${x.worker.lastName}` })}</Text>
+                <Text style={s.change}>{tr('From {value}', { value: x.oldValue || x.worker[x.field as 'firstName' | 'lastName'] })}</Text>
+                <Text style={s.change}>{tr('To')} <Text style={{ fontWeight: '700', color: c.ink }}>{x.newValue}</Text></Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Button label="Approve" busy={busy === x.id} disabled={!!busy} style={{ flex: 1 }} onPress={() => decide(x, 'approved')} />
-                <Button kind="quiet" label="Decline" disabled={!!busy} style={{ flex: 1 }} onPress={() => decide(x, 'rejected')} />
+                <Button label={tr('Approve')} busy={busy === x.id} disabled={!!busy} style={{ flex: 1 }} onPress={() => decide(x, 'approved')} />
+                <Button kind="quiet" label={tr('Decline')} disabled={!!busy} style={{ flex: 1 }} onPress={() => decide(x, 'rejected')} />
               </View>
             </View>
           ))}
-          {w9.map((w) => <Empty key={w.id} text={`${w.firstName} ${w.lastName} changed their W-9 details. Review them on the Indigo website.`} />)}
+          {w9.map((w) => <Empty key={w.id} text={tr('{name} changed their W-9 details. Review them on the Indigo website.', { name: `${w.firstName} ${w.lastName}` })} />)}
         </Group>
       ) : null}
-      <Group title="Everyone">
-        {data.workers.length === 0 ? <Empty text="No active workers yet. Add them on the Indigo website." /> : (
+      <Group title={tr('Everyone')}>
+        {data.workers.length === 0 ? <Empty text={tr('No active workers yet. Add them on the Indigo website.')} /> : (
           <View style={t.card}>
             {data.workers.map((w, i) => (
               <View key={w.id} style={[s.person, { borderTopWidth: i ? 1 : 0 }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={[t.body, { fontWeight: '600' }]}>{w.firstName} {w.lastName}</Text>
                   <Text style={t.sub}>{nowLine(jobsOf(w.id))}</Text>
-                  {!w.w9Reviewed ? <Text style={[t.sub, { fontWeight: '600', color: c.attention }]}>W-9 not reviewed</Text> : null}
+                  {!w.w9Reviewed ? <Text style={[t.sub, { fontWeight: '600', color: c.attention }]}>{tr('W-9 not reviewed')}</Text> : null}
                 </View>
                 {w.phone ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Call ${w.firstName} ${w.lastName}`} onPress={async () => { if (!(await call(w.phone!))) toast(`This device can’t make calls. The number is ${w.phone}.`); }} style={({ pressed }) => [s.call, { opacity: pressed ? 0.7 : 1 }]}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={tr('Call {name}', { name: `${w.firstName} ${w.lastName}` })} onPress={async () => { if (!(await call(w.phone!))) toast(tr('This device can’t make calls. The number is {phone}.', { phone: w.phone ?? '' })); }} style={({ pressed }) => [s.call, { opacity: pressed ? 0.7 : 1 }]}>
                     <Icon name="phone" color={c.heading} size={22} />
                   </Pressable>
                 ) : null}
@@ -84,10 +86,13 @@ export default function Crew() {
 function nowLine(today: DayAssignment[]): string {
   const live = today.filter((a) => a.status !== 'cancelled');
   const current = live.find((a) => a.status === 'in_progress');
-  if (current) return `At ${current.clientName} now`;
+  if (current) return tr('At {client} now', { client: current.clientName });
   const next = live.filter((a) => a.status === 'pending').sort((a, b) => (a.scheduledDate ?? '').localeCompare(b.scheduledDate ?? ''))[0];
-  if (next) return `Next: ${next.clientName}, ${timeLabel(next.scheduledDate).replace('Any time', 'any time')}`;
-  return live.length > 0 ? 'Done for today' : 'No jobs today';
+  if (next) {
+    const time = timeLabel(next.scheduledDate);
+    return tr('Next: {client}, {time}', { client: next.clientName, time: time === tr('Any time') ? time.toLowerCase() : time });
+  }
+  return live.length > 0 ? tr('Done for today') : tr('No jobs today');
 }
 
 const s = StyleSheet.create({

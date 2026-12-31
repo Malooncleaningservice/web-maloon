@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts';
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, setSignedOutHandler } from './api';
 import type { User } from './types';
@@ -26,7 +27,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const user = await api.me();
       if (!user.workerId) {
         await api.signOut().catch(() => {});
-        setState({ status: 'signedOut', notice: 'This app is for cleaning staff. Office accounts sign in on the Indigo website.' });
+        setState({ status: 'signedOut', notice: tr('This app is for cleaning staff. Office accounts sign in on the Indigo website.') });
       } else if (user.mustResetPassword) {
         setState({ status: 'setup', user });
       } else {
@@ -34,7 +35,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setState({ status: 'signedOut' });
-      else setState({ status: 'offline', message: e instanceof Error ? e.message : 'Something went wrong.' });
+      else setState({ status: 'offline', message: e instanceof Error ? e.message : tr('Something went wrong.') });
     }
   }, []);
 
@@ -46,7 +47,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setSignedOutHandler(() =>
       setState((s) => (s.status === 'signedIn' || s.status === 'setup'
-        ? { status: 'signedOut', notice: 'You were signed out. Sign in again to continue.' }
+        ? { status: 'signedOut', notice: tr('You were signed out. Sign in again to continue.') }
         : s)),
     );
     refresh();

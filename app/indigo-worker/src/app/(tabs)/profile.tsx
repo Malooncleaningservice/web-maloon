@@ -1,3 +1,4 @@
+import { tr } from '../../lib/i18n.ts';
 import { useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,21 +47,21 @@ export default function Profile() {
       {data ? (
         <>
           <StaleNotice error={error} />
-          <Group title="Contact" hint="Changes save right away.">
+          <Group title={tr('Contact')} hint={tr('Changes save right away.')}>
             <Rows keys={['phone', 'email']} {...data} onEdit={setEditing} />
           </Group>
-          <Group title="Legal name" hint="The office approves changes to your name.">
+          <Group title={tr('Legal name')} hint={tr('The office approves changes to your name.')}>
             <Rows keys={['firstName', 'lastName']} {...data} onEdit={setEditing} />
           </Group>
         </>
       ) : <Loading error={error} onRetry={reload} />}
       {alertsOff ? (
         <View style={[t.card, { padding: 16, gap: 14 }]}>
-          <Text style={t.body}>Alerts are off, so you won’t hear about new or changed jobs.</Text>
-          <Button kind="quiet" label="Turn on in Settings" onPress={() => Linking.openSettings()} />
+          <Text style={t.body}>{tr('Alerts are off, so you won’t hear about new or changed jobs.')}</Text>
+          <Button kind="quiet" label={tr('Turn on in Settings')} onPress={() => Linking.openSettings()} />
         </View>
       ) : null}
-      <Button kind="quiet" label="Sign out" busy={leaving} onPress={leave} />
+      <Button kind="quiet" label={tr('Sign out')} busy={leaving} onPress={leave} />
       {editing && data ? (
         <Edit
           field={editing} profile={data.profile} onClose={() => setEditing(null)}
@@ -77,20 +78,20 @@ function Rows({ keys, profile, changes, onEdit }: { keys: Key[]; profile: Worker
       {keys.map((key, i) => {
         const waiting = changes.find((x) => x.field === key && x.status === 'pending');
         const latest = changes.find((x) => x.field === key); // newest first
-        const { label } = FIELDS[key];
+        const label = tr(FIELDS[key].label);
         return (
           <Pressable
             key={key} accessibilityRole="button" disabled={!!waiting} onPress={() => onEdit(key)}
-            accessibilityLabel={`${label}, ${profile[key] || 'not set'}. ${waiting ? `Waiting for approval: ${waiting.newValue}` : 'Change'}`}
+            accessibilityLabel={`${label}, ${profile[key] || tr('Not set')}. ${waiting ? tr('Waiting for approval: {value}', { value: waiting.newValue }) : tr('Change')}`}
             style={({ pressed }) => [s.row, { borderTopWidth: i ? 1 : 0, backgroundColor: pressed ? c.line : c.card }]}
           >
             <View style={{ flex: 1 }}>
               <Text style={t.sub}>{label}</Text>
-              <Text style={[t.body, { fontWeight: '600' }]}>{profile[key] || 'Not set'}</Text>
-              {waiting ? <Text style={s.waiting}>Waiting for approval: {waiting.newValue}</Text> : null}
-              {latest?.status === 'rejected' ? <Text style={s.waiting}>The office declined: {latest.newValue}</Text> : null}
+              <Text style={[t.body, { fontWeight: '600' }]}>{profile[key] || tr('Not set')}</Text>
+              {waiting ? <Text style={s.waiting}>{tr('Waiting for approval: {value}', { value: waiting.newValue })}</Text> : null}
+              {latest?.status === 'rejected' ? <Text style={s.waiting}>{tr('The office declined: {value}', { value: latest.newValue })}</Text> : null}
             </View>
-            {waiting ? null : <Text style={s.change}>Change</Text>}
+            {waiting ? null : <Text style={s.change}>{tr('Change')}</Text>}
           </Pressable>
         );
       })}
@@ -99,7 +100,8 @@ function Rows({ keys, profile, changes, onEdit }: { keys: Key[]; profile: Worker
 }
 
 function Edit({ field, profile, onClose, onSaved }: { field: Key; profile: WorkerProfile; onClose: () => void; onSaved: (message: string) => void }) {
-  const { label, approval } = FIELDS[field];
+  const { approval } = FIELDS[field];
+  const label = tr(FIELDS[field].label);
   const [value, setValue] = useState(profile[field] ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -108,15 +110,15 @@ function Edit({ field, profile, onClose, onSaved }: { field: Key; profile: Worke
   async function save() {
     const next = value.trim();
     if (next === (profile[field] ?? '')) return onClose();
-    if (!next && approval) return setError(`${label} can’t be empty.`);
+    if (!next && approval) return setError(tr('{field} can’t be empty.', { field: label }));
     setBusy(true);
     try {
       if (field === 'firstName' || field === 'lastName') {
         await api.requestChange(field, profile[field], next);
-        onSaved('Request sent to the office.');
+        onSaved(tr('Request sent to the office.'));
       } else {
         await api.saveContact({ phone: profile.phone, email: profile.email, notes: profile.notes, [field]: next || null });
-        onSaved('Saved.');
+        onSaved(tr('Saved.'));
       }
     } catch (e) {
       setError((e as Error).message);
@@ -129,8 +131,8 @@ function Edit({ field, profile, onClose, onSaved }: { field: Key; profile: Worke
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.backdrop}>
         <View style={[s.sheet, { paddingBottom: bottom + 16 }]}>
           <View style={{ paddingHorizontal: 4 }}>
-            <Text accessibilityRole="header" style={s.sheetTitle}>Change {label.toLowerCase()}</Text>
-            <Text style={[t.sub, { fontSize: 16, lineHeight: 22 }]}>{approval ? 'The office has to approve this first.' : 'The office will see the new one.'}</Text>
+            <Text accessibilityRole="header" style={s.sheetTitle}>{tr('Change {field}', { field: label.toLowerCase() })}</Text>
+            <Text style={[t.sub, { fontSize: 16, lineHeight: 22 }]}>{approval ? tr('The office has to approve this first.') : tr('The office will see the new one.')}</Text>
           </View>
           <Field
             label={label} value={value} onChangeText={setValue} autoFocus autoCorrect={false}
@@ -138,8 +140,8 @@ function Edit({ field, profile, onClose, onSaved }: { field: Key; profile: Worke
           />
           <ErrorText text={error} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button kind="quiet" label="Cancel" style={{ flex: 1 }} disabled={busy} onPress={onClose} />
-            <Button label={approval ? 'Send request' : 'Save'} style={{ flex: 1 }} busy={busy} onPress={save} />
+            <Button kind="quiet" label={tr('Cancel')} style={{ flex: 1 }} disabled={busy} onPress={onClose} />
+            <Button label={approval ? tr('Send request') : tr('Save')} style={{ flex: 1 }} busy={busy} onPress={save} />
           </View>
         </View>
       </KeyboardAvoidingView>

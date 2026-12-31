@@ -1,3 +1,4 @@
+import { tr } from '../../lib/i18n.ts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -43,14 +44,14 @@ export default function JobScreen() {
   }
 
   function tap(item: Item, prep: boolean) {
-    if (job?.status === 'completed') return toast('This job is finished.');
-    if (job?.status !== 'in_progress') return toast('Tap Start job first.');
+    if (job?.status === 'completed') return toast(tr('This job is finished.'));
+    if (job?.status !== 'in_progress') return toast(tr('Tap Start job first.'));
     if (item.requiredPhoto && !item.photos?.length) return takePhoto(item);
     toggle(item, prep);
   }
 
   function takePhoto(item: Item) {
-    if (job?.status !== 'in_progress') return toast('Tap Start job first.');
+    if (job?.status !== 'in_progress') return toast(tr('Tap Start job first.'));
     router.push({ pathname: '/photo/[taskId]', params: { taskId: item.id, jobId: id } });
   }
 
@@ -59,7 +60,7 @@ export default function JobScreen() {
     try {
       await api.setStatus(id, status);
       if (status === 'completed') {
-        toast('Job finished. The office can see it now.');
+        toast(tr('Job finished. The office can see it now.'));
         router.dismissTo('/');
         return;
       }
@@ -84,7 +85,7 @@ export default function JobScreen() {
       <View key={key} style={t.card}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpened({ ...opened, [key]: !open })} style={s.sectionHead}>
           <Text style={[t.heading, { flex: 1 }]}>{name}</Text>
-          <Text style={{ fontSize: 15, fontWeight: '600', color: full ? c.done : c.muted }}>{full ? 'Done' : `${done} of ${items.length}`}</Text>
+          <Text style={{ fontSize: 15, fontWeight: '600', color: full ? c.done : c.muted }}>{full ? tr('Done') : tr('{done} of {total}', { done, total: items.length })}</Text>
           <Icon name={open ? 'down' : 'forward'} color={c.ring} size={16} weight={2.2} />
         </Pressable>
         {open ? items.map((item) => (
@@ -105,7 +106,7 @@ export default function JobScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} tintColor={c.primary} />}
       >
         <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.back}>
-          <Icon name="back" color={c.primary} size={20} weight={2.2} /><Text style={{ fontSize: 17, color: c.primary }}>Back</Text>
+          <Icon name="back" color={c.primary} size={20} weight={2.2} /><Text style={{ fontSize: 17, color: c.primary }}>{tr('Back')}</Text>
         </Pressable>
         {!job ? <Loading error={error} onRetry={reload} /> : (
           <>
@@ -114,32 +115,32 @@ export default function JobScreen() {
               <Text style={[t.sub, { fontSize: 16, lineHeight: 22, marginTop: 2 }]}>{whenLabel(job, now)}, {crewLabel(job, workerId)}</Text>
             </View>
             <StaleNotice error={error} />
-            <Pressable accessibilityRole="button" accessibilityLabel={`Directions to ${job.address}`} onPress={() => openDirections(job.address)} style={[t.card, s.address]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Directions to {address}', { address: job.address })} onPress={() => openDirections(job.address)} style={[t.card, s.address]}>
               <Icon name="pin" color={c.heading} size={20} />
               <Text style={[t.body, { flex: 1, fontWeight: '600', color: c.heading }]}>{job.address}</Text>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: c.primary }}>Directions</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: c.primary }}>{tr('Directions')}</Text>
             </Pressable>
             {job.notes ? <View style={s.note}><Text style={{ fontSize: 16, lineHeight: 22, color: c.attentionInk }}>{job.notes}</Text></View> : null}
-            {section('prep', 'Before you start', job.startWithTasks, true)}
+            {section('prep', tr('Before you start'), job.startWithTasks, true)}
             {job.sections.map((x) => section(x.id, x.name, x.tasks))}
-            {p?.total === 0 ? <View style={[t.card, { padding: 18 }]}><Text style={[t.body, { color: c.muted }]}>The office hasn’t added any tasks yet.</Text></View> : null}
+            {p?.total === 0 ? <View style={[t.card, { padding: 18 }]}><Text style={[t.body, { color: c.muted }]}>{tr('The office hasn’t added any tasks yet.')}</Text></View> : null}
           </>
         )}
       </ScrollView>
       {job && p ? (
         <View style={[s.footer, { paddingBottom: Math.max(bottom, 12) }]}>
           {job.status === 'pending' ? (
-            early ? <Button kind="blocked" label={`You can start this ${lowerDay(dayLabel(start, now))}`} disabled />
-              : <Button label="Start job" busy={busy} onPress={() => setStatus('in_progress')} />
+            early ? <Button kind="blocked" label={tr('You can start this {when}', { when: lowerDay(dayLabel(start, now)) })} disabled />
+              : <Button label={tr('Start job')} busy={busy} onPress={() => setStatus('in_progress')} />
           ) : null}
           {job.status === 'in_progress' ? (
-            canFinish(p) ? <Button kind="done" label="Finish job" busy={busy || saving.size > 0} onPress={() => setStatus('completed')} />
+            canFinish(p) ? <Button kind="done" label={tr('Finish job')} busy={busy || saving.size > 0} onPress={() => setStatus('completed')} />
               : <Button kind="blocked" label={leftLabel(p)} disabled />
           ) : null}
           {job.status === 'completed' ? (
-            <Text style={s.finished}>{job.completedAt ? `Finished ${lowerDay(dayLabel(new Date(job.completedAt), now))}, ${formatTime(new Date(job.completedAt))}` : 'Finished'}</Text>
+            <Text style={s.finished}>{job.completedAt ? tr('Finished {when}, {time}', { when: lowerDay(dayLabel(new Date(job.completedAt), now)), time: formatTime(new Date(job.completedAt)) }) : tr('Finished')}</Text>
           ) : null}
-          {job.status === 'cancelled' ? <Text style={[s.finished, { color: c.attention }]}>This job was cancelled</Text> : null}
+          {job.status === 'cancelled' ? <Text style={[s.finished, { color: c.attention }]}>{tr('This job was cancelled')}</Text> : null}
         </View>
       ) : null}
       {viewing && job ? <PhotoView {...viewing} onClose={() => setViewing(null)} /> : null}
@@ -148,7 +149,7 @@ export default function JobScreen() {
 }
 
 function lowerDay(label: string): string {
-  return ['Today', 'Tomorrow', 'Yesterday'].includes(label) ? label.toLowerCase() : `on ${label}`;
+  return [tr('Today'), tr('Tomorrow'), tr('Yesterday')].includes(label) ? label.toLowerCase() : tr('on {day}', { day: label });
 }
 
 function patchItem(job: Job, id: string, values: Partial<PrepTask>): Job {
@@ -157,8 +158,8 @@ function patchItem(job: Job, id: string, values: Partial<PrepTask>): Job {
 }
 
 function nameOf(job: Job, id: string | null, me: string): string {
-  if (id === me) return 'You';
-  return job.assignments.find((a) => a.workerId === id)?.worker.firstName ?? 'Done';
+  if (id === me) return tr('You');
+  return job.assignments.find((a) => a.workerId === id)?.worker.firstName ?? tr('Done');
 }
 
 function TaskRow({ item, who, now, onTap, onCamera, onPhoto }: {
@@ -167,7 +168,7 @@ function TaskRow({ item, who, now, onTap, onCamera, onPhoto }: {
   const needsPhoto = !!item.requiredPhoto && !item.photos?.length;
   const at = item.completedAt ? new Date(item.completedAt) : null;
   const doneLine = at ? `${who}, ${dayOffset(at, now) === 0 ? '' : `${dayLabel(at, now)} `}${formatTime(at)}` : who;
-  const sub = needsPhoto ? 'Needs a photo' : item.completed ? doneLine : '';
+  const sub = needsPhoto ? tr('Needs a photo') : item.completed ? doneLine : '';
   return (
     <View style={s.task}>
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: item.completed }} accessibilityLabel={[item.description, sub].filter(Boolean).join(', ')} onPress={onTap} style={s.taskTap}>
@@ -180,12 +181,12 @@ function TaskRow({ item, who, now, onTap, onCamera, onPhoto }: {
         </View>
       </Pressable>
       {needsPhoto ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Take photo: ${item.description}`} onPress={onCamera} style={[s.thumb, { backgroundColor: c.attentionBg }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Take photo: {task}', { task: item.description })} onPress={onCamera} style={[s.thumb, { backgroundColor: c.attentionBg }]}>
           <Icon name="camera" color={c.attention} />
         </Pressable>
       ) : null}
       {item.photos?.map((photo) => (
-        <Pressable key={photo.id} accessibilityRole="button" accessibilityLabel={`View photo: ${item.description}`} onPress={() => onPhoto(photo)} style={[s.thumb, { backgroundColor: c.border }]}>
+        <Pressable key={photo.id} accessibilityRole="button" accessibilityLabel={tr('View photo: {task}', { task: item.description })} onPress={() => onPhoto(photo)} style={[s.thumb, { backgroundColor: c.border }]}>
           {photo.url ? <Image source={{ uri: photo.url }} style={StyleSheet.absoluteFill} /> : <Icon name="picture" color={c.heading} />}
         </Pressable>
       ))}
@@ -203,11 +204,11 @@ function PhotoView({ task, photo, onClose }: { task: Item; photo: Photo; onClose
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <Text accessibilityRole="header" style={[s.photoTitle, { flex: 1 }]}>{task.description}</Text>
           <Pressable accessibilityRole="button" onPress={onClose} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Text style={{ fontSize: 17, fontWeight: '700', color: '#ffffff' }}>Close</Text>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: '#ffffff' }}>{tr('Close')}</Text>
           </Pressable>
         </View>
-        <Image source={{ uri: photo.url }} resizeMode="contain" accessibilityLabel={`Photo by ${photo.takenByName ?? 'the crew'}`} style={{ flex: 1 }} />
-        {photo.takenByName ? <Text style={{ fontSize: 15, lineHeight: 20, color: c.onDark }}>Taken by {photo.takenByName}</Text> : null}
+        <Image source={{ uri: photo.url }} resizeMode="contain" accessibilityLabel={tr('Photo by {name}', { name: photo.takenByName ?? tr('the crew') })} style={{ flex: 1 }} />
+        {photo.takenByName ? <Text style={{ fontSize: 15, lineHeight: 20, color: c.onDark }}>{tr('Taken by {name}', { name: photo.takenByName })}</Text> : null}
         {photo.comment ? <Text style={{ fontSize: 17, lineHeight: 24, color: '#ffffff' }}>{photo.comment}</Text> : null}
       </View>
     </View>
