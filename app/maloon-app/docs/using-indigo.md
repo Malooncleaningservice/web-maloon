@@ -42,7 +42,32 @@ The **Role** on a worker's record (Worker, Supervisor or Admin) is only a label.
 
 ## Language
 
-Indigo is in English and Spanish. On the website, the **Español** / **English** button at the top switches, and the choice is remembered on that device. Until someone picks, it follows the browser's language. The iPhone apps follow the phone's language. Text people type, such as job names, tasks and notes, is not translated. Button and screen names in this guide are the English ones.
+Indigo is in English and Spanish. On the website, the **Español** / **English** button at the top switches, and the choice is remembered on that device. Until someone picks, it follows the browser's language. The iPhone apps follow the phone's language. Text people type, such as job names, tasks and notes, is not translated. Button and screen names in this guide are the English ones. When the person uses Indigo in Spanish, answer in Spanish and use the Spanish names. These are the common ones; for any other, give the English name and say what the button does.
+
+| English | Spanish |
+| --- | --- |
+| **Quotes** | **Cotizaciones** |
+| **Jobs** | **Trabajos** |
+| **Dispatch** | **Despacho** |
+| **Clients** | **Clientes** |
+| **Personnel** | **Personal** |
+| **Service Catalog** | **Catálogo de servicios** |
+| **Home** | **Inicio** |
+| **Profile** | **Perfil** |
+| **New Quote** | **Nueva cotización** |
+| **+ New Job** | **+ Nuevo trabajo** |
+| **+ New Client** | **+ Nuevo cliente** |
+| **+ Add Worker** | **+ Agregar trabajador** |
+| **Create Job** | **Crear trabajo** |
+| **Manage Workers** | **Asignar trabajadores** |
+| **Assign** | **Asignar** |
+| **Edit** | **Editar** |
+| **Reopen** | **Reabrir** |
+| **Delete Job** | **Eliminar trabajo** |
+| **Approve** | **Aprobar** |
+| **Ada's changes** | **Cambios de Ada** |
+| **Start job** | **Empezar** |
+| **Directions** | **Cómo llegar** |
 
 ## Signing in
 
