@@ -305,6 +305,18 @@ Photos need location turned on, and the worker must be within 150 metres (about 
 - First name, last name and W-9 details: choose **Request Change**. An admin must approve it. The result shows under **Change History**.
 - Workers cannot upload a W-9 file. An admin does that.
 
+## iPhone apps
+
+There are two apps, one for the office and one for cleaning staff. Both use the same logins and the same live data as the website. Neither is in the App Store, so people cannot install them themselves. If someone does not have the app, give them the website steps.
+
+| | Indigo Admin (office) | Indigo (workers) |
+| --- | --- | --- |
+| Tabs | **Today**, **Schedule**, **Quotes**, **Crew** | **Today**, **Jobs**, **Profile** |
+| Can do | See the day and week, set a job's date and time, assign and remove workers, start and finish a job, tick off tasks, see photos, change a quote's status, turn a quote into a job, approve or reject name changes | See their jobs, start and finish a job, tick off tasks, take photos, edit contact details, ask for a name change |
+| Website only | Creating, cancelling, reopening or deleting a job, changing its address, total or notes, writing quotes, the catalog, adding tasks, adding photos, clients, adding workers, W-9 review | W-9 details |
+
+Both need a signal. Indigo Admin accepts admin logins only.
+
 ## What Indigo does not do
 
 | Not available | Instead |
@@ -319,7 +331,7 @@ Photos need location turned on, and the worker must be within 150 metres (about 
 | Reset your own forgotten password | Ask an admin for a new access code |
 | Create admin logins | Needs a developer |
 | Sync with a calendar | Use Dispatch |
-| iPhone app | Indigo (workers) and Indigo Admin (office) are being tested and are not in the App Store yet. Without them, use the website on the phone. |
+| iPhone apps in the App Store | Use the website on the phone. See [iPhone apps](#iphone-apps). |
 
 ## Common questions
 
